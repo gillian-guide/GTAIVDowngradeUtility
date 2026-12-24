@@ -73,6 +73,15 @@ dotnet publish GTAIVDowngradeUtilityWPF.csproj -c Release -r win-x64 --self-cont
   -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
 
+The release asset (`publish\GTAIVDowngradeUtilityWPF.zip`) contains the published executable plus the
+same additional files previous releases shipped: the `Files` pack (`1070`/`1080` executables, GFWL files,
+`Shared` base files including `binkw32.dll`, `ZolikaPatch`, legacy `XLivelessAddon`, `RadioDowngrade` folder)
+and the legacy `GTAIVDowngradeUtilityWPF.dll.config`. Build it with:
+```
+pwsh ./scripts/build-release.ps1 -ExecutablePath ./publish/GTAIVDowngradeUtilityWPF.exe `
+  -LegacyReleaseZip path\to\previous-release.zip -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip
+```
+
 ## Contribution
 Contribution is highly welcome. Option compatibility rules live in `Models/DowngradeOptionRules.cs`, network
 packages in `Services/PackageService.cs` / `Services/RemoteAssetCatalog.cs`, and downgrade orchestration in
