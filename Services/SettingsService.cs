@@ -15,8 +15,9 @@ internal sealed partial class SettingsJsonContext : JsonSerializerContext
 }
 
 /// <summary>
-/// Persists user settings as JSON under LocalAppData. Also imports the legacy App.config
-/// appSettings once, so existing installations keep their saved directory and cached versions.
+/// Persists user settings as JSON next to the utility executable. Also imports the legacy
+/// App.config appSettings once when an old installation still has it, so existing installations
+/// keep their saved directory and cached versions.
 /// </summary>
 public sealed class SettingsService
 {
@@ -33,9 +34,8 @@ public sealed class SettingsService
     public string? LegacyConfigPath { get; }
 
     public static string DefaultSettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "GTAIVDowngradeUtilityWPF",
-        "settings.json");
+        AppContext.BaseDirectory,
+        "GTAIVDowngradeUtilityWPF.settings.json");
 
     public static string DefaultLegacyConfigPath => Path.Combine(
         AppContext.BaseDirectory, "GTAIVDowngradeUtilityWPF.dll.config");

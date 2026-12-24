@@ -65,20 +65,24 @@ jobs:
         -p:DebugSymbols=false
         -p:BuiltInComInteropSupport=true
 
-    - name: Download legacy Files pack reference
+    - name: Download base assets and legacy extras
       shell: pwsh
       run: |
         $ErrorActionPreference = 'Stop'
+        $baseAssets = Join-Path $env:RUNNER_TEMP 'BaseAssets.zip'
+        Invoke-WebRequest -Uri 'https://github.com/gillian-guide/GTAIVFullDowngradeAssets/releases/download/Base/BaseAssets.zip' -OutFile $baseAssets
+        Write-Host "Downloaded BaseAssets.zip: $((Get-Item $baseAssets).Length) bytes"
         $legacyRelease = Join-Path $env:RUNNER_TEMP 'GTAIVDowngradeUtilityWPF-legacy.zip'
         Invoke-WebRequest -Uri 'https://github.com/gillian-guide/GTAIVDowngradeUtilityWPF/releases/download/v3.2.1/GTAIVDowngradeUtilityWPF.zip' -OutFile $legacyRelease
-        Write-Host "Downloaded legacy release reference: $((Get-Item $legacyRelease).Length) bytes"
+        Write-Host "Downloaded legacy release extras reference: $((Get-Item $legacyRelease).Length) bytes"
 
     - name: Build complete release asset
       shell: pwsh
       run: |
         $ErrorActionPreference = 'Stop'
+        $baseAssets = Join-Path $env:RUNNER_TEMP 'BaseAssets.zip'
         $legacyRelease = Join-Path $env:RUNNER_TEMP 'GTAIVDowngradeUtilityWPF-legacy.zip'
-        ./scripts/build-release.ps1 -ExecutablePath ./publish/GTAIVDowngradeUtilityWPF.exe -LegacyReleaseZip $legacyRelease -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip
+        ./scripts/build-release.ps1 -ExecutablePath ./publish/GTAIVDowngradeUtilityWPF.exe -BaseAssetsZip $baseAssets -LegacyReleaseZip $legacyRelease -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip
 
     - name: Upload
       uses: actions/upload-artifact@v7

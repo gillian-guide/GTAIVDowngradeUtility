@@ -3,18 +3,26 @@
 Builds the complete GTAIVDowngradeUtilityWPF release asset.
 
 .DESCRIPTION
-Takes the newly published GTAIVDowngradeUtilityWPF.exe and combines it with the
-same additional files the previous releases shipped (the Files pack containing
-1080/1070 game executables, GFWL files, Shared base files, ZolikaPatch, the
-legacy XLivelessAddon files, RadioDowngrade folder and the legacy App.config).
+Combines the newly published GTAIVDowngradeUtilityWPF.exe with:
 
-The previous release archive is only used as the source of that Files pack and
-the legacy config; its old executable is ignored.
+  * BaseAssets.zip from gillian-guide/GTAIVFullDowngradeAssets (the Files pack:
+    1070/1080 executables, GFWL files, Shared base files, RadioDowngrade folder,
+    ZolikaPatch and legacy XLivelessAddon files).
+  * The one additional legacy release item that BaseAssets.zip does not carry:
+    Files/Shared/binkw32.dll, taken from the previous v3.2.1 release archive.
+
+Settings live next to the tool at runtime, so no settings/config file is bundled in the
+release asset.
+
+The old executable from the legacy archive is ignored.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
     [string]$ExecutablePath,
+
+    [Parameter(Mandatory = $true)]
+    [string]$BaseAssetsZip,
 
     [Parameter(Mandatory = $true)]
     [string]$LegacyReleaseZip,
@@ -28,28 +36,34 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $resolvedExecutable = (Resolve-Path -LiteralPath $ExecutablePath).Path
+$resolvedBaseAssetsZip = (Resolve-Path -LiteralPath $BaseAssetsZip).Path
 $resolvedLegacyZip = (Resolve-Path -LiteralPath $LegacyReleaseZip).Path
 $outputFullPath = [System.IO.Path]::GetFullPath($OutputZip)
 $stagingDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ('GTAIVDowngradeUtilityWPF-release-' + [guid]::NewGuid().ToString('N'))
+$stagingPrefix = $stagingDirectory + [System.IO.Path]::DirectorySeparatorChar
+
+function Get-StagingDestination([string]$relativePath) {
+    $destination = [System.IO.Path]::GetFullPath((Join-Path $stagingDirectory $relativePath))
+    if (-not $destination.StartsWith($stagingPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Unexpected entry path outside staging directory: $relativePath"
+    }
+    return $destination
+}
 
 try {
     New-Item -ItemType Directory -Path $stagingDirectory -Force | Out-Null
 
-    $legacyArchive = [System.IO.Compression.ZipFile]::OpenRead($resolvedLegacyZip)
+    # 1) Extract the Files pack from the assets repository's BaseAssets.zip into Files/.
+    $baseArchive = [System.IO.Compression.ZipFile]::OpenRead($resolvedBaseAssetsZip)
     try {
-        foreach ($entry in $legacyArchive.Entries) {
-            $entryName = $entry.FullName
-            $isFilesEntry = $entryName -eq 'Files/' -or $entryName.StartsWith('Files/')
-            $isLegacyConfig = $entryName -eq 'GTAIVDowngradeUtilityWPF.dll.config'
-            if (-not ($isFilesEntry -or $isLegacyConfig)) {
+        foreach ($entry in $baseArchive.Entries) {
+            $entryName = $entry.FullName.TrimStart('/')
+            if ([string]::IsNullOrWhiteSpace($entryName)) {
                 continue
             }
 
-            $destination = [System.IO.Path]::GetFullPath((Join-Path $stagingDirectory $entryName))
-            $stagingPrefix = $stagingDirectory + [System.IO.Path]::DirectorySeparatorChar
-            if (-not $destination.StartsWith($stagingPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
-                throw "Unexpected entry in legacy release archive: $entryName"
-            }
+            $relativePath = if ($entryName.StartsWith('Files/')) { $entryName } else { 'Files/' + $entryName }
+            $destination = Get-StagingDestination $relativePath
 
             if ([string]::IsNullOrEmpty($entry.Name)) {
                 New-Item -ItemType Directory -Path $destination -Force | Out-Null
@@ -65,6 +79,30 @@ try {
         }
     }
     finally {
+        $baseArchive.Dispose()
+    }
+
+    # 2) Extract the legacy-only binkw32.dll from the previous full release archive.
+    $legacyExtras = @(
+        'Files/Shared/binkw32.dll'
+    )
+    $legacyArchive = [System.IO.Compression.ZipFile]::OpenRead($resolvedLegacyZip)
+    try {
+        foreach ($entry in $legacyArchive.Entries) {
+            if ($legacyExtras -notcontains $entry.FullName -or [string]::IsNullOrEmpty($entry.Name)) {
+                continue
+            }
+
+            $destination = Get-StagingDestination $entry.FullName
+            $parent = [System.IO.Path]::GetDirectoryName($destination)
+            if ($parent) {
+                New-Item -ItemType Directory -Path $parent -Force | Out-Null
+            }
+
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destination, $true)
+        }
+    }
+    finally {
         $legacyArchive.Dispose()
     }
 
@@ -72,31 +110,38 @@ try {
         'Files/1070/GTAIV.exe',
         'Files/1080/GTAIV.exe',
         'Files/GFWL/1070/GTAIV.exe.cat',
+        'Files/GFWL/1070/GTAIV.exe.cfg',
         'Files/GFWL/1080/GTAIV.exe.cat',
+        'Files/GFWL/1080/GTAIV.exe.cfg',
         'Files/GFWL/Shared/GFWLProtectionDisabler2019.asi',
+        'Files/GFWL/Shared/GTAIV.exe.cdf',
         'Files/Shared/PlayGTAIV.exe',
         'Files/Shared/binkw32.dll',
         'Files/Shared/play.dll',
         'Files/Shared/common/data/cdimages/script.img',
         'Files/Shared/common/text/american.gxt',
+        'Files/Shared/common/text/french.gxt',
+        'Files/Shared/common/text/german.gxt',
+        'Files/Shared/common/text/italian.gxt',
+        'Files/Shared/common/text/japanese.gxt',
+        'Files/Shared/common/text/spanish.gxt',
         'Files/XLivelessAddon/XLivelessAddon.asi',
         'Files/XLivelessAddon/XLivelessAddon.ini',
         'Files/ZolikaPatch/SteamAchievements.asi',
         'Files/ZolikaPatch/ZolikaPatch.asi',
-        'Files/ZolikaPatch/ZolikaPatch.ini',
-        'GTAIVDowngradeUtilityWPF.dll.config'
+        'Files/ZolikaPatch/ZolikaPatch.ini'
     )
 
     foreach ($required in $requiredEntries) {
         $requiredPath = Join-Path $stagingDirectory $required
         if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
-            throw "Legacy release archive is missing required release file: $required"
+            throw "Release inputs are missing required file: $required"
         }
     }
 
     $radioDowngradeDirectory = Join-Path $stagingDirectory 'Files/RadioDowngrade'
     if (-not (Test-Path -LiteralPath $radioDowngradeDirectory -PathType Container)) {
-        throw 'Legacy release archive is missing required release directory: Files/RadioDowngrade/'
+        throw 'Release inputs are missing required directory: Files/RadioDowngrade/'
     }
 
     Copy-Item -LiteralPath $resolvedExecutable -Destination (Join-Path $stagingDirectory 'GTAIVDowngradeUtilityWPF.exe') -Force
@@ -147,6 +192,11 @@ try {
             if ($entryNames -notcontains $required) {
                 throw "Built release archive is missing: $required"
             }
+        }
+
+        if ($entryNames -contains 'GTAIVDowngradeUtilityWPF.dll.config' -or
+            $entryNames -contains 'GTAIVDowngradeUtilityWPF.settings.json') {
+            throw 'Built release archive must not bundle a settings/config file.'
         }
     }
     finally {

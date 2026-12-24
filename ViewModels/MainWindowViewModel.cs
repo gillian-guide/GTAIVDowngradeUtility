@@ -200,22 +200,32 @@ public partial class MainWindowViewModel : ObservableObject
 
     public async Task InitializeAsync(string? startupGameDirectory = null)
     {
-        string? directory = startupGameDirectory;
-        if (string.IsNullOrWhiteSpace(directory))
-            directory = _settings.Directory;
-
-        if (string.IsNullOrWhiteSpace(directory))
+        try
         {
-            string localExe = Path.Combine(AppContext.BaseDirectory, "GTAIV.exe");
-            if (File.Exists(localExe))
-            {
-                Logger.Info($" GTAIV.exe found next to the utility - opening {AppContext.BaseDirectory}");
-                directory = AppContext.BaseDirectory;
-            }
-        }
+            string? directory = startupGameDirectory;
+            if (string.IsNullOrWhiteSpace(directory))
+                directory = _settings.Directory;
 
-        if (!string.IsNullOrWhiteSpace(directory))
-            await TryOpenGameDirectoryAsync(directory).ConfigureAwait(true);
+            if (string.IsNullOrWhiteSpace(directory))
+            {
+                string localExe = Path.Combine(AppContext.BaseDirectory, "GTAIV.exe");
+                if (File.Exists(localExe))
+                {
+                    Logger.Info($" GTAIV.exe found next to the utility - opening {AppContext.BaseDirectory}");
+                    directory = AppContext.BaseDirectory;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(directory))
+                await TryOpenGameDirectoryAsync(directory).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, " Failed to initialize the main window.");
+            await MessageBoxService.ShowErrorAsync(
+                "Startup error",
+                $"Could not initialize the utility:\n\n{ex.Message}").ConfigureAwait(true);
+        }
     }
 
     [RelayCommand]
@@ -223,14 +233,24 @@ public partial class MainWindowViewModel : ObservableObject
     {
         Logger.Info(" User is selecting the game folder...");
 
-        while (!IsBusy)
+        try
         {
-            IStorageFolder? folder = await ShowFolderPickerAsync();
-            if (folder is null)
-                break;
+            while (!IsBusy)
+            {
+                IStorageFolder? folder = await ShowFolderPickerAsync();
+                if (folder is null)
+                    break;
 
-            if (await TryOpenGameDirectoryAsync(folder.Path.LocalPath).ConfigureAwait(true))
-                break;
+                if (await TryOpenGameDirectoryAsync(folder.Path.LocalPath).ConfigureAwait(true))
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, " Folder selection failed.");
+            await MessageBoxService.ShowErrorAsync(
+                "Folder selection failed",
+                $"Could not open the selected game folder:\n\n{ex.Message}").ConfigureAwait(true);
         }
     }
 
@@ -310,32 +330,52 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private static void OpenHyperlink(string? url)
+    private static async Task OpenHyperlinkAsync(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))
             return;
 
         Logger.Debug($" Opening hyperlink: {url}");
-        ShellService.OpenUrl(url);
+        try
+        {
+            ShellService.OpenUrl(url);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, " Could not open hyperlink.");
+            await MessageBoxService.ShowErrorAsync(
+                "Could not open link",
+                $"Could not open the link:\n\n{url}\n\n{ex.Message}").ConfigureAwait(true);
+        }
     }
 
     [RelayCommand]
     private async Task AboutAsync()
     {
-        Logger.Debug(" User opened the About window.");
-        AboutText = BuildAboutText();
+        try
+        {
+            Logger.Debug(" User opened the About window.");
+            AboutText = BuildAboutText();
 
-        var window = new AboutWindow { DataContext = this };
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
+            var window = new AboutWindow { DataContext = this };
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
+                {
+                    MainWindow: { } owner
+                })
             {
-                MainWindow: { } owner
-            })
-        {
-            await window.ShowDialog(owner).ConfigureAwait(true);
+                await window.ShowDialog(owner).ConfigureAwait(true);
+            }
+            else
+            {
+                window.Show();
+            }
         }
-        else
+        catch (Exception ex)
         {
-            window.Show();
+            Logger.Error(ex, " Could not open the About window.");
+            await MessageBoxService.ShowErrorAsync(
+                "About window failed",
+                $"Could not open the About window:\n\n{ex.Message}").ConfigureAwait(true);
         }
     }
 
@@ -589,7 +629,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (GameInstallationService.PathRequiresElevation(info.Directory) &&
             !GameInstallationService.IsRunningAsAdministrator())
         {
-            SaveDirectorySetting(info.Directory);
+            await SaveDirectorySettingAsync(info.Directory).ConfigureAwait(true);
             await MessageBoxService.ShowAsync(
                 "Elevation required",
                 "Your game is located in Program Files, which requires elevated permissions to be modified.\n\n" +
@@ -632,7 +672,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         bool isSteamDirectory = info.IsSteamDirectory;
         _options = DowngradeOptionRules.DefaultsFor(_options.Mode) with { IsSteamInstall = isSteamDirectory };
-        SaveDirectorySetting(info.Directory);
+        await SaveDirectorySettingAsync(info.Directory).ConfigureAwait(true);
 
         GameDirectoryPath = info.Directory;
         DirectoryLabelFontWeight = FontWeight.Normal;
@@ -643,16 +683,19 @@ public partial class MainWindowViewModel : ObservableObject
         return true;
     }
 
-    private void SaveDirectorySetting(string directory)
+    private async Task SaveDirectorySettingAsync(string directory)
     {
         _settings.Directory = directory;
         try
         {
             _settingsService.Save(_settings);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
-            Logger.Warn(ex, " Could not save the selected game directory to settings.");
+            Logger.Error(ex, " Could not save the selected game directory to settings.");
+            await MessageBoxService.ShowErrorAsync(
+                "Settings error",
+                $"Could not save your settings:\n\n{ex.Message}").ConfigureAwait(true);
         }
     }
 

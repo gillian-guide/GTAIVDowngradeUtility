@@ -52,6 +52,16 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void DefaultSettingsPath_IsNextToTheExecutable()
+    {
+        string expected = Path.Combine(AppContext.BaseDirectory, "GTAIVDowngradeUtilityWPF.settings.json");
+        Assert.Equal(expected, SettingsService.DefaultSettingsPath);
+        Assert.Equal(
+            Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory),
+            Path.TrimEndingDirectorySeparator(Path.GetDirectoryName(SettingsService.DefaultSettingsPath)!));
+    }
+
+    [Fact]
     public void Load_ImportsLegacyAppConfigOnceAndSavesJson()
     {
         string legacyPath = _workspace.WriteFile(

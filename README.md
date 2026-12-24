@@ -60,8 +60,9 @@ XLivelessAddon or FusionFix).
 - **Radio on Linux/Proton**: radio restoration is detected ignoring file-name casing.
 - Logs are written to `GTAIVDowngradeUtilityLog.txt` next to the executable. Put a file called `DEBUG` next to
   the executable (or set `debugLogs` in the settings JSON) for debug-level logging.
-- Settings are stored as JSON in `%LOCALAPPDATA%\GTAIVDowngradeUtilityWPF\settings.json`. Existing settings from
-  the old `App.config` are imported once automatically.
+- Settings are stored as JSON alongside the tool (`GTAIVDowngradeUtilityWPF.settings.json` next to the
+  executable). Existing settings from an old installation's `GTAIVDowngradeUtilityWPF.dll.config` are
+  imported once automatically; the release asset does not bundle any settings/config file.
 
 ## Build
 ```
@@ -76,10 +77,13 @@ dotnet publish GTAIVDowngradeUtilityWPF.csproj -c Release -r win-x64 --self-cont
 The release asset (`publish\GTAIVDowngradeUtilityWPF.zip`) contains the published executable plus the
 same additional files previous releases shipped: the `Files` pack (`1070`/`1080` executables, GFWL files,
 `Shared` base files including `binkw32.dll`, `ZolikaPatch`, legacy `XLivelessAddon`, `RadioDowngrade` folder)
-and the legacy `GTAIVDowngradeUtilityWPF.dll.config`. Build it with:
+but no settings/config file. `BaseAssets.zip` comes from the
+`GTAIVFullDowngradeAssets` assets repository; the extra legacy `binkw32.dll` comes from the previous
+release archive. Build it with:
 ```
 pwsh ./scripts/build-release.ps1 -ExecutablePath ./publish/GTAIVDowngradeUtilityWPF.exe `
-  -LegacyReleaseZip path\to\previous-release.zip -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip
+  -BaseAssetsZip path\to\BaseAssets.zip -LegacyReleaseZip path\to\previous-release.zip `
+  -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip
 ```
 
 ## Contribution
