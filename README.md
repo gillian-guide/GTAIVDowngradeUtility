@@ -83,8 +83,11 @@ release archive. Build it with:
 ```
 pwsh ./scripts/build-release.ps1 -ExecutablePath ./publish/GTAIVDowngradeUtilityWPF.exe `
   -BaseAssetsZip path\to\BaseAssets.zip -LegacyReleaseZip path\to\previous-release.zip `
-  -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip
+  -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip -ReleaseDirectory ./release
 ```
+
+CI uploads the `release` directory directly as the Actions artifact, so the downloaded artifact ZIP has
+`GTAIVDowngradeUtilityWPF.exe` and `Files/` at its root (no nested zip or duplicated executable).
 
 ## Contribution
 Contribution is highly welcome. Option compatibility rules live in `Models/DowngradeOptionRules.cs`, network

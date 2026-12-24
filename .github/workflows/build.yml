@@ -82,13 +82,14 @@ jobs:
         $ErrorActionPreference = 'Stop'
         $baseAssets = Join-Path $env:RUNNER_TEMP 'BaseAssets.zip'
         $legacyRelease = Join-Path $env:RUNNER_TEMP 'GTAIVDowngradeUtilityWPF-legacy.zip'
-        ./scripts/build-release.ps1 -ExecutablePath ./publish/GTAIVDowngradeUtilityWPF.exe -BaseAssetsZip $baseAssets -LegacyReleaseZip $legacyRelease -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip
+        ./scripts/build-release.ps1 -ExecutablePath ./publish/GTAIVDowngradeUtilityWPF.exe -BaseAssetsZip $baseAssets -LegacyReleaseZip $legacyRelease -OutputZip ./publish/GTAIVDowngradeUtilityWPF.zip -ReleaseDirectory ./release
 
     - name: Upload
       uses: actions/upload-artifact@v7
       with:
         name: GTAIVDowngradeUtilityWPF-SelfContained-SingleFile-${{ github.sha }}
-        path: |
-          ./publish/GTAIVDowngradeUtilityWPF.exe
-          ./publish/GTAIVDowngradeUtilityWPF.zip
+        # Upload the release layout directory itself (top-level exe + Files). GitHub wraps
+        # this directly in the artifact zip; uploading the inner release zip here would create
+        # a nested zip with a duplicated exe.
+        path: ./release/
         retention-days: 90

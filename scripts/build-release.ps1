@@ -28,7 +28,11 @@ param(
     [string]$LegacyReleaseZip,
 
     [Parameter(Mandatory = $true)]
-    [string]$OutputZip
+    [string]$OutputZip,
+
+    # Optional persistent release layout directory (exe + Files at its root). CI uploads this
+    # directory directly as the artifact, so the artifact zip contains no nested zip/duplicate exe.
+    [string]$ReleaseDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,7 +43,13 @@ $resolvedExecutable = (Resolve-Path -LiteralPath $ExecutablePath).Path
 $resolvedBaseAssetsZip = (Resolve-Path -LiteralPath $BaseAssetsZip).Path
 $resolvedLegacyZip = (Resolve-Path -LiteralPath $LegacyReleaseZip).Path
 $outputFullPath = [System.IO.Path]::GetFullPath($OutputZip)
-$stagingDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ('GTAIVDowngradeUtilityWPF-release-' + [guid]::NewGuid().ToString('N'))
+$useTemporaryStaging = [string]::IsNullOrWhiteSpace($ReleaseDirectory)
+if ($useTemporaryStaging) {
+    $stagingDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ('GTAIVDowngradeUtilityWPF-release-' + [guid]::NewGuid().ToString('N'))
+}
+else {
+    $stagingDirectory = [System.IO.Path]::GetFullPath($ReleaseDirectory)
+}
 $stagingPrefix = $stagingDirectory + [System.IO.Path]::DirectorySeparatorChar
 
 function Get-StagingDestination([string]$relativePath) {
@@ -51,6 +61,9 @@ function Get-StagingDestination([string]$relativePath) {
 }
 
 try {
+    if (-not $useTemporaryStaging -and (Test-Path -LiteralPath $stagingDirectory)) {
+        Remove-Item -LiteralPath $stagingDirectory -Recurse -Force
+    }
     New-Item -ItemType Directory -Path $stagingDirectory -Force | Out-Null
 
     # 1) Extract the Files pack from the assets repository's BaseAssets.zip into Files/.
@@ -208,7 +221,7 @@ try {
     Write-Host "Built $outputFullPath ($sizeMb MB, $fileCount files including the executable)."
 }
 finally {
-    if (Test-Path -LiteralPath $stagingDirectory) {
+    if ($useTemporaryStaging -and (Test-Path -LiteralPath $stagingDirectory)) {
         Remove-Item -LiteralPath $stagingDirectory -Recurse -Force
     }
 }
