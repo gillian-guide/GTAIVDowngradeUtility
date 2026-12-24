@@ -15,7 +15,7 @@ public static class RemoteAssetCatalog
     public const string FusionFixLatest =
         "https://api.github.com/repos/ThirteenAG/GTAIV.EFLC.FusionFix/releases/latest";
 
-    public const string FusionFixGfwlLatest =
+    public const string FusionFixGfwlPatchLatest =
         "https://api.github.com/repos/gillian-guide/GTAIV.EFLC.FusionFix-GFWL/releases/latest";
 
     public const string FusionFixGfwlMinLatest =
@@ -59,7 +59,7 @@ public static class RemoteAssetCatalog
 
     public static readonly string[] FusionFixOfficialNames = ["GTAIV.EFLC.FusionFix.zip"];
 
-    public static readonly string[] FusionFixGfwlNames = ["GTAIV.EFLC.FusionFix-GFWL.zip"];
+    public static readonly string[] FusionFixGfwlPatchNames = ["GTAIV.EFLC.FusionFix-GFWL.zip"];
 
     public static readonly string[] FusionFixGfwlMinNames = ["GTAIV.EFLC.FusionFix-GFWLMin.zip"];
 

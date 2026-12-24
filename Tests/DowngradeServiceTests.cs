@@ -65,6 +65,9 @@ public sealed class DowngradeServiceTests : IDisposable
         Write(filesRoot, "OpenPreCEPatch/XLivelessAddon.ini", "bundled-xl-ini");
         Write(filesRoot, "XLivelessAddonFork/XLivelessAddon.asi", "standalone-xl-asi");
         Write(filesRoot, "XLivelessAddonFork/XLivelessAddon.ini", "standalone-xl-ini");
+        Write(filesRoot, "FusionFixGfwlPatch/update/GTAIV.EFLC.FusionFix/IV/!GTAIV.GFWLPatch.img", "gfwl-iv-patch");
+        Write(filesRoot, "FusionFixGfwlPatch/update/GTAIV.EFLC.FusionFix/TBoGT/!TBOGT.GFWLPatch.img", "gfwl-tbogt-patch");
+        Write(filesRoot, "FusionFixGfwlPatch/update/GTAIV.EFLC.FusionFix/TLAD/!TLAD.GFWLPatch.img", "gfwl-tlad-patch");
 
         if (includeFusionFixCache)
         {
@@ -81,6 +84,7 @@ public sealed class DowngradeServiceTests : IDisposable
             UltimateAsiLoaderVersion = "v10.1.4",
             FusionFixVersion = "v5.1.2",
             FusionFixVariant = "official",
+            FusionFixGfwlPatchVersion = "v3.5.1-patch",
             OpenPreCeVersion = "v1.2.1",
             XlivelessAddonVersion = "v2.2"
         };
@@ -104,6 +108,10 @@ public sealed class DowngradeServiceTests : IDisposable
             RemoteAssetCatalog.FusionFixLatest,
             "v5.1.2",
             ("GTAIV.EFLC.FusionFix.zip", "https://fake.invalid/ff.zip"));
+        releases.AddRelease(
+            RemoteAssetCatalog.FusionFixGfwlPatchLatest,
+            "v3.5.1-patch",
+            ("GTAIV.EFLC.FusionFix-GFWL.zip", "https://fake.invalid/gfwlpatch.zip"));
 
         var packages = new PackageService(filesRoot, releases, settingsService, settings);
         var redist = new FakeRedistributableService { VcInstalled = true, GfwlInstalled = true };
@@ -351,20 +359,6 @@ public sealed class DowngradeServiceTests : IDisposable
         Write(env.FilesRoot, "ZMenu/dinput8.dll", "zmenu-old-loader");
         Write(env.FilesRoot, "ZMenu/ZMenuAssets/test.txt", "zmenu-asset");
 
-        string gfwlMinZip = _workspace.Combine("fixtures", "gfwlmin.zip");
-        ZipTestHelper.CreateZip(
-            gfwlMinZip,
-            ("dinput8.dll", "bundled-loader"),
-            ("plugins/GTAIV.EFLC.FusionFix.asi", "ff-gfwlmin-asi"),
-            ("plugins/GTAIV.EFLC.FusionFix.ini", "ff-gfwlmin-ini"),
-            ("update/update.txt", "ff-update"));
-        const string gfwlMinUrl = "https://fake.invalid/gfwlmin.zip";
-        env.Releases.AddRelease(
-            RemoteAssetCatalog.FusionFixGfwlMinLatest,
-            "v3.5.1-2",
-            ("GTAIV.EFLC.FusionFix-GFWLMin.zip", gfwlMinUrl));
-        env.Releases.AddDownloadSource(gfwlMinUrl, gfwlMinZip);
-
         DowngradeOutcome outcome = await env.CreateService().RunAsync(
             DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer), env.GameDirectory);
 
@@ -380,9 +374,17 @@ public sealed class DowngradeServiceTests : IDisposable
         Assert.Equal("1", zolikaIni.ReadValue("Options", "BetterMPSync"));
         Assert.Equal("0", zolikaIni.ReadValue("Options", "SkipIntro"));
 
-        Assert.Equal("ff-gfwlmin-asi", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.asi")));
-        Assert.Equal("ff-gfwlmin-ini", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.ini")));
+        Assert.Equal("ff-asi", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.asi")));
+        Assert.Equal("ff-ini", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.ini")));
         Assert.False(File.Exists(Path.Combine(gameDir, "GTAIV.EFLC.FusionFix.asi")));
+        Assert.Equal("ff-shader", File.ReadAllText(
+            Path.Combine(gameDir, "update", "common", "shaders", "rmptfx_default.fxc")));
+        Assert.Equal("gfwl-iv-patch", File.ReadAllText(
+            Path.Combine(gameDir, "update", "GTAIV.EFLC.FusionFix", "IV", "!GTAIV.GFWLPatch.img")));
+        Assert.Equal("gfwl-tbogt-patch", File.ReadAllText(
+            Path.Combine(gameDir, "update", "GTAIV.EFLC.FusionFix", "TBoGT", "!TBOGT.GFWLPatch.img")));
+        Assert.Equal("gfwl-tlad-patch", File.ReadAllText(
+            Path.Combine(gameDir, "update", "GTAIV.EFLC.FusionFix", "TLAD", "!TLAD.GFWLPatch.img")));
 
         Assert.Equal("zmenu-asi", File.ReadAllText(Path.Combine(plugins, "ZMenuIV.asi")));
         Assert.Equal("zmenu-gfwl-asi", File.ReadAllText(Path.Combine(plugins, "GFWLProtectionDisabler2019.asi")));
@@ -392,11 +394,43 @@ public sealed class DowngradeServiceTests : IDisposable
         Assert.Equal("zmenu-objects", File.ReadAllText(Path.Combine(gameDir, "objects.ini")));
         Assert.Equal("zmenu-asset", File.ReadAllText(Path.Combine(gameDir, "ZMenuAssets", "test.txt")));
         Assert.True(File.Exists(Path.Combine(gameDir, "GTAIV.exe.cat")));
-        Assert.Equal(1, env.Releases.DownloadCounts[gfwlMinUrl]);
+        Assert.Empty(env.Releases.DownloadCounts);
         Assert.False(File.Exists(Path.Combine(plugins, "OpenPreCEPatch.asi")));
         Assert.False(File.Exists(Path.Combine(plugins, "SteamAchievements.asi")));
         Assert.DoesNotContain(
             Directory.EnumerateFiles(gameDir, "*.asi", SearchOption.TopDirectoryOnly),
             path => File.Exists(path));
+    }
+
+    [Fact]
+    public async Task Multiplayer_GfwlMinOptIn_UsesOutdatedForkInsteadOfOfficialAndPatch()
+    {
+        TestEnvironment env = CreateEnvironment();
+        string gfwlMinZip = _workspace.Combine("fixtures", "gfwlmin.zip");
+        ZipTestHelper.CreateZip(
+            gfwlMinZip,
+            ("dinput8.dll", "bundled-loader"),
+            ("plugins/GTAIV.EFLC.FusionFix.asi", "ff-gfwlmin-asi"),
+            ("plugins/GTAIV.EFLC.FusionFix.ini", "ff-gfwlmin-ini"),
+            ("update/update.txt", "ff-update"));
+        const string gfwlMinUrl = "https://fake.invalid/gfwlmin.zip";
+        env.Releases.AddRelease(
+            RemoteAssetCatalog.FusionFixGfwlMinLatest,
+            "v3.5.1-2",
+            ("GTAIV.EFLC.FusionFix-GFWLMin.zip", gfwlMinUrl));
+        env.Releases.AddDownloadSource(gfwlMinUrl, gfwlMinZip);
+
+        DowngradeOptions options = DowngradeOptionRules.WithFusionFixMin(
+            DowngradeOptionRules.WithZMenu(DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer), false),
+            true);
+        DowngradeOutcome outcome = await env.CreateService().RunAsync(options, env.GameDirectory);
+
+        Assert.Equal(DowngradeOutcome.Completed, outcome);
+        string gameDir = env.GameDirectory;
+        string plugins = Path.Combine(gameDir, "plugins");
+        Assert.Equal("ff-gfwlmin-asi", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.asi")));
+        Assert.Equal("ff-gfwlmin-ini", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.ini")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "update", "GTAIV.EFLC.FusionFix", "IV", "!GTAIV.GFWLPatch.img")));
+        Assert.Equal(1, env.Releases.DownloadCounts[gfwlMinUrl]);
     }
 }

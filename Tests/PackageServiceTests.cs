@@ -242,6 +242,38 @@ public sealed class PackageServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task EnsureFusionFixGfwlPatchAsync_DownloadsOverlayFilesAndTracksVersion()
+    {
+        string filesRoot = _workspace.Combine("Files");
+        (PackageService service, FakeReleaseService releases, AppSettings settings, SettingsService _) =
+            CreateService(filesRoot);
+        string zip = _workspace.Combine("fixtures", "gfwlpatch.zip");
+        ZipTestHelper.CreateZip(
+            zip,
+            ("update/GTAIV.EFLC.FusionFix/IV/!GTAIV.GFWLPatch.img", "iv-patch"),
+            ("update/GTAIV.EFLC.FusionFix/TBoGT/!TBOGT.GFWLPatch.img", "tbogt-patch"),
+            ("update/GTAIV.EFLC.FusionFix/TLAD/!TLAD.GFWLPatch.img", "tlad-patch"));
+        const string assetUrl = "https://fake.invalid/downloads/GTAIV.EFLC.FusionFix-GFWL.zip";
+        releases.AddRelease(
+            RemoteAssetCatalog.FusionFixGfwlPatchLatest,
+            "v3.5.1-patch",
+            ("GTAIV.EFLC.FusionFix-GFWL.zip", assetUrl));
+        releases.AddDownloadSource(assetUrl, zip);
+
+        await service.EnsureFusionFixGfwlPatchAsync();
+
+        string cache = Path.Combine(filesRoot, "FusionFixGfwlPatch", "update", "GTAIV.EFLC.FusionFix");
+        Assert.Equal("iv-patch", File.ReadAllText(Path.Combine(cache, "IV", "!GTAIV.GFWLPatch.img")));
+        Assert.Equal("tbogt-patch", File.ReadAllText(Path.Combine(cache, "TBoGT", "!TBOGT.GFWLPatch.img")));
+        Assert.Equal("tlad-patch", File.ReadAllText(Path.Combine(cache, "TLAD", "!TLAD.GFWLPatch.img")));
+        Assert.Equal("v3.5.1-patch", settings.FusionFixGfwlPatchVersion);
+        Assert.Equal(1, releases.DownloadCounts[assetUrl]);
+
+        await service.EnsureFusionFixGfwlPatchAsync();
+        Assert.Equal(1, releases.DownloadCounts[assetUrl]);
+    }
+
+    [Fact]
     public async Task EnsureRedistAsync_DownloadsWhenCacheIncomplete()
     {
         string filesRoot = _workspace.Combine("Files");

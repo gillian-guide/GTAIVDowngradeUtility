@@ -40,11 +40,24 @@ public sealed record DowngradeOptions
         ? MakeGfwlCompatible
         : MultiplayerTarget is MultiplayerTarget.Gfwl or MultiplayerTarget.Both;
 
-    public bool InstallOfficialFusionFix => Mode == DowngradeMode.Singleplayer && InstallFusionFix;
+    /// <summary>
+    /// Official FusionFix archive: always used in singleplayer, and as the base for the GFWL
+    /// patch overlay in multiplayer GFWL/Both targets unless the outdated GFWLMin option is chosen.
+    /// </summary>
+    public bool InstallOfficialFusionFix =>
+        InstallFusionFix && (!IsMultiplayer || (IsGfwl && !InstallFusionFixMin));
 
-    public bool InstallGfwlFusionFix => IsMultiplayer && IsGfwl && InstallFusionFix;
+    /// <summary>
+    /// Small GFWL patch archive extracted on top of the official FusionFix install.
+    /// </summary>
+    public bool InstallGfwlPatch =>
+        IsMultiplayer && IsGfwl && InstallFusionFix && !InstallFusionFixMin;
 
-    public bool InstallFusionFixMinVariant => InstallGfwlFusionFix && InstallFusionFixMin;
+    /// <summary>
+    /// Outdated full FusionFix-GFWLMin fork, offered only as an opt-in alternative.
+    /// </summary>
+    public bool InstallFusionFixMinVariant =>
+        IsMultiplayer && IsGfwl && InstallFusionFix && InstallFusionFixMin;
 
     public bool InstallShaderFixes => IsGtac && InstallFusionFix;
 
@@ -54,9 +67,9 @@ public sealed record DowngradeOptions
     public string FusionFixLabel => Mode switch
     {
         DowngradeMode.Singleplayer => "FusionFix",
-        DowngradeMode.Multiplayer when MultiplayerTarget == MultiplayerTarget.Gfwl => "FusionFix",
+        DowngradeMode.Multiplayer when MultiplayerTarget == MultiplayerTarget.Gfwl => "FusionFix + GFWL Patch",
         DowngradeMode.Multiplayer when MultiplayerTarget == MultiplayerTarget.Gtac => "Shader Fixes",
-        _ => "FusionFix & SF"
+        _ => "FusionFix + GFWL Patch & SF"
     };
 
     public static string VersionLabel(GameVersion version) => version switch

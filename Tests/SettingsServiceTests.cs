@@ -22,6 +22,7 @@ public sealed class SettingsServiceTests : IDisposable
             FusionFixVariant = "official",
             OpenPreCeVersion = "v1.2.1",
             XlivelessAddonVersion = "v2.2",
+            FusionFixGfwlPatchVersion = "v3.5.1-patch",
             DebugLogs = true
         };
 
@@ -34,6 +35,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(settings.FusionFixVariant, loaded.FusionFixVariant);
         Assert.Equal(settings.OpenPreCeVersion, loaded.OpenPreCeVersion);
         Assert.Equal(settings.XlivelessAddonVersion, loaded.XlivelessAddonVersion);
+        Assert.Equal(settings.FusionFixGfwlPatchVersion, loaded.FusionFixGfwlPatchVersion);
         Assert.True(loaded.DebugLogs);
         Assert.False(File.Exists(path + ".tmp"));
         Assert.DoesNotContain(

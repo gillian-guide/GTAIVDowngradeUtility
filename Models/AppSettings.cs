@@ -14,5 +14,7 @@ public sealed class AppSettings
 
     public string XlivelessAddonVersion { get; set; } = string.Empty;
 
+    public string FusionFixGfwlPatchVersion { get; set; } = string.Empty;
+
     public bool DebugLogs { get; set; }
 }

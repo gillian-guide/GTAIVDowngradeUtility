@@ -37,12 +37,13 @@ public sealed class OptionRulesTests
         Assert.False(options.InstallOpenPreCe);
         Assert.False(options.InstallXLiveless);
         Assert.True(options.InstallFusionFix);
-        Assert.True(options.InstallFusionFixMin);
+        Assert.False(options.InstallFusionFixMin);
         Assert.True(options.InstallZMenu);
-        Assert.False(options.InstallOfficialFusionFix);
-        Assert.True(options.InstallGfwlFusionFix);
-        Assert.True(options.InstallFusionFixMinVariant);
+        Assert.True(options.InstallOfficialFusionFix);
+        Assert.True(options.InstallGfwlPatch);
+        Assert.False(options.InstallFusionFixMinVariant);
         Assert.False(options.InstallShaderFixes);
+        Assert.Equal("FusionFix + GFWL Patch", options.FusionFixLabel);
     }
 
     [Fact]
@@ -103,7 +104,7 @@ public sealed class OptionRulesTests
         Assert.True(mp.InstallZolikaPatch);
         Assert.False(mp.InstallOpenPreCe);
         Assert.False(mp.InstallXLiveless);
-        Assert.True(mp.InstallFusionFixMin);
+        Assert.False(mp.InstallFusionFixMin);
         Assert.True(mp.InstallZMenu);
         Assert.Equal(MultiplayerTarget.Gfwl, mp.MultiplayerTarget);
 
@@ -241,26 +242,51 @@ public sealed class OptionRulesTests
         Assert.False(gtac.InstallFusionFixMin);
         Assert.True(gtac.InstallShaderFixes);
         Assert.False(gtac.InstallOfficialFusionFix);
-        Assert.False(gtac.InstallGfwlFusionFix);
+        Assert.False(gtac.InstallGfwlPatch);
+        Assert.False(gtac.InstallFusionFixMinVariant);
         Assert.Equal("Shader Fixes", gtac.FusionFixLabel);
 
         DowngradeOptions both = DowngradeOptionRules.WithMultiplayerTarget(gtac, MultiplayerTarget.Both);
         Assert.Equal(MultiplayerTarget.Both, both.MultiplayerTarget);
         Assert.True(both.IsGtac);
         Assert.True(both.IsGfwl);
-        Assert.True(both.InstallFusionFixMin);
-        Assert.True(both.InstallGfwlFusionFix);
-        Assert.True(both.InstallFusionFixMinVariant);
+        Assert.False(both.InstallFusionFixMin);
+        Assert.True(both.InstallOfficialFusionFix);
+        Assert.True(both.InstallGfwlPatch);
+        Assert.False(both.InstallFusionFixMinVariant);
         Assert.True(both.InstallShaderFixes);
-        Assert.Equal("FusionFix & SF", both.FusionFixLabel);
+        Assert.Equal("FusionFix + GFWL Patch & SF", both.FusionFixLabel);
 
         DowngradeOptions gfwl = DowngradeOptionRules.WithMultiplayerTarget(both, MultiplayerTarget.Gfwl);
         Assert.True(gfwl.IsGfwl);
         Assert.False(gfwl.IsGtac);
-        Assert.True(gfwl.InstallGfwlFusionFix);
+        Assert.True(gfwl.InstallOfficialFusionFix);
+        Assert.True(gfwl.InstallGfwlPatch);
+        Assert.False(gfwl.InstallFusionFixMinVariant);
         Assert.False(gfwl.InstallShaderFixes);
-        Assert.True(gfwl.InstallFusionFixMin);
-        Assert.Equal("FusionFix", gfwl.FusionFixLabel);
+        Assert.False(gfwl.InstallFusionFixMin);
+        Assert.Equal("FusionFix + GFWL Patch", gfwl.FusionFixLabel);
+    }
+
+    [Fact]
+    public void Multiplayer_GfwlMinIsOptInOutdatedAlternativeToOfficialPlusPatch()
+    {
+        DowngradeOptions official = DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer);
+        Assert.True(official.InstallOfficialFusionFix);
+        Assert.True(official.InstallGfwlPatch);
+        Assert.False(official.InstallFusionFixMinVariant);
+
+        DowngradeOptions min = DowngradeOptionRules.WithFusionFixMin(official, true);
+        Assert.True(min.InstallFusionFixMin);
+        Assert.False(min.InstallOfficialFusionFix);
+        Assert.False(min.InstallGfwlPatch);
+        Assert.True(min.InstallFusionFixMinVariant);
+
+        DowngradeOptions back = DowngradeOptionRules.WithFusionFixMin(min, false);
+        Assert.False(back.InstallFusionFixMin);
+        Assert.True(back.InstallOfficialFusionFix);
+        Assert.True(back.InstallGfwlPatch);
+        Assert.False(back.InstallFusionFixMinVariant);
     }
 
     [Fact]
@@ -272,7 +298,9 @@ public sealed class OptionRulesTests
 
         Assert.False(result.InstallFusionFix);
         Assert.False(result.InstallFusionFixMin);
-        Assert.False(result.InstallGfwlFusionFix);
+        Assert.False(result.InstallOfficialFusionFix);
+        Assert.False(result.InstallGfwlPatch);
+        Assert.False(result.InstallFusionFixMinVariant);
     }
 
     [Fact]
@@ -300,6 +328,7 @@ public sealed class OptionRulesTests
         DowngradeOptions mp = DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer) with
         {
             FullDowngrade = true,
+            InstallFusionFixMin = true,
             Version = GameVersion.Patch1070
         };
         DowngradeOptions mpReset = DowngradeOptionRules.LeaveAdvanced(mp);
@@ -307,6 +336,7 @@ public sealed class OptionRulesTests
         Assert.True(mpReset.InstallZolikaPatch);
         Assert.False(mpReset.InstallOpenPreCe);
         Assert.False(mpReset.InstallXLiveless);
+        Assert.False(mpReset.InstallFusionFixMin);
         Assert.False(mpReset.FullDowngrade);
         Assert.Equal(GameVersion.Patch1080, mpReset.Version);
     }

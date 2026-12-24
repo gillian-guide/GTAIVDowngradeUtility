@@ -124,7 +124,7 @@
         <CheckBox Content="{Binding FusionFixLabel}"
                   IsChecked="{Binding FusionFixSelected}"
                   Margin="0,5,0,0"/>
-        <CheckBox Content="FusionFix-Min"
+        <CheckBox Content="FusionFix-GFWLMin (outdated)"
                   IsVisible="{Binding IsMultiplayer}"
                   IsChecked="{Binding FusionFixMinSelected}"
                   IsEnabled="{Binding FusionFixMinEnabled}"

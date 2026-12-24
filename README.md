@@ -21,6 +21,10 @@ base mods. Built with .NET 10 and Avalonia 12 using MVVM.
 - Installing the base essential mods (FusionFix / FusionFix-GFWL / FusionFix-GFWLMin / Shader Fixes,
   ZMenu, XLivelessAddon). Steam achievements are mirrored by OpenPreCEPatch/XLivelessAddon, so the
   old separate Steam Achievements mod is no longer installed.
+- GFWL multiplayer uses official FusionFix followed by the current
+  [GFWL Patch](https://github.com/gillian-guide/GTAIV.EFLC.FusionFix-GFWL/releases/tag/v3.5.1-patch)
+  extracted on top. The old full FusionFix-GFWL fork is no longer offered; FusionFix-GFWLMin remains
+  only as an opt-in, labelled outdated fallback.
 - Automatically backing up the files that could be potentially replaced.
 - Cleaning up the game folder from potentially incompatible files before downgrading (they can be found in the backup).
 - Taking the selected toggles into account to automatically adjust logic (the tool *shouldn't* let you make

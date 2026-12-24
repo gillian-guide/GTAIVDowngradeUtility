@@ -84,12 +84,14 @@ internal sealed class DowngradeService
             await _packages.EnsureFusionFixAsync(FusionFixVariant.Official, cancellationToken)
                 .ConfigureAwait(false);
         }
-        else if (options.InstallGfwlFusionFix)
+        else if (options.InstallFusionFixMinVariant)
         {
-            await _packages.EnsureFusionFixAsync(
-                options.InstallFusionFixMinVariant ? FusionFixVariant.GfwlMin : FusionFixVariant.Gfwl,
-                cancellationToken).ConfigureAwait(false);
+            await _packages.EnsureFusionFixAsync(FusionFixVariant.GfwlMin, cancellationToken)
+                .ConfigureAwait(false);
         }
+
+        if (options.InstallGfwlPatch)
+            await _packages.EnsureFusionFixGfwlPatchAsync(cancellationToken).ConfigureAwait(false);
 
         if (!options.IsMultiplayer)
         {
@@ -247,12 +249,20 @@ internal sealed class DowngradeService
             }
         }
 
-        if (options.InstallOfficialFusionFix || options.InstallGfwlFusionFix)
+        if (options.InstallOfficialFusionFix || options.InstallFusionFixMinVariant)
         {
             Report("Installing FusionFix...");
             Logger.Info(" Copying FusionFix files...");
             await Task.Run(() => FileSystemService.CopyFolder(
                 Path.Combine(_filesRoot, "FusionFix"), fullGameDirectory), cancellationToken).ConfigureAwait(false);
+        }
+
+        if (options.InstallGfwlPatch)
+        {
+            Report("Applying GFWL Patch...");
+            Logger.Info(" Extracting the GFWL Patch on top of FusionFix...");
+            await Task.Run(() => FileSystemService.CopyFolder(
+                Path.Combine(_filesRoot, "FusionFixGfwlPatch"), fullGameDirectory), cancellationToken).ConfigureAwait(false);
         }
 
         if (options.InstallShaderFixes)
@@ -289,7 +299,8 @@ internal sealed class DowngradeService
                     $"full={options.FullDowngrade}, radio={options.DowngradeRadio}, gfwl={options.IsGfwl}, " +
                     $"gtac={options.IsGtac}, openPreCe={options.InstallOpenPreCe}, " +
                     $"zolika={options.InstallZolikaPatch}, fusionfix={options.InstallFusionFix}, " +
-                    $"fusionfixMin={options.InstallFusionFixMinVariant}, zmenu={options.InstallZMenu}, " +
+                    $"fusionfixMin={options.InstallFusionFixMinVariant}, gfwlPatch={options.InstallGfwlPatch}, " +
+                    $"zmenu={options.InstallZMenu}, " +
                     $"xliveless={options.InstallXLiveless}, " +
                     $"ual={options.InstallUltimateAsiLoader}, shaderFixes={options.InstallShaderFixes}.");
     }
@@ -337,10 +348,17 @@ internal sealed class DowngradeService
         if (options.InstallUltimateAsiLoader)
             RequireFile(Path.Combine("UltimateAsiLoader", "dinput8.dll"));
 
-        if (options.InstallOfficialFusionFix || options.InstallGfwlFusionFix)
+        if (options.InstallOfficialFusionFix || options.InstallFusionFixMinVariant)
         {
             if (FileSystemService.FindFile(Path.Combine(_filesRoot, "FusionFix"), "GTAIV.EFLC.FusionFix.asi") is null)
                 missing.Add(Path.Combine("FusionFix", "GTAIV.EFLC.FusionFix.asi"));
+        }
+
+        if (options.InstallGfwlPatch)
+        {
+            RequireFile(Path.Combine("FusionFixGfwlPatch", "update", "GTAIV.EFLC.FusionFix", "IV", "!GTAIV.GFWLPatch.img"));
+            RequireFile(Path.Combine("FusionFixGfwlPatch", "update", "GTAIV.EFLC.FusionFix", "TBoGT", "!TBOGT.GFWLPatch.img"));
+            RequireFile(Path.Combine("FusionFixGfwlPatch", "update", "GTAIV.EFLC.FusionFix", "TLAD", "!TLAD.GFWLPatch.img"));
         }
 
         if (options.InstallShaderFixes && !FileSystemService.HasAnyFile(Path.Combine(_filesRoot, "ShaderFixes")))

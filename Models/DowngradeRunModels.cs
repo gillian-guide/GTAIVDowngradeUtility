@@ -3,7 +3,6 @@ namespace GTAIVDowngradeUtilityWPF.Models;
 public enum FusionFixVariant
 {
     Official,
-    Gfwl,
     GfwlMin
 }
 

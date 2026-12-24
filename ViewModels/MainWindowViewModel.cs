@@ -48,18 +48,19 @@ public partial class MainWindowViewModel : ObservableObject
         "This option will prompt you to downgrade your radio later depending on your current options. It is not necessary to do, however.";
 
     private const string FusionFixTip =
-        "This option installs FusionFix (and GFWL patch if downgrading for multiplayer) and/or Shader Fixes when downgrading for GTA Connected.\n\n" +
+        "This option installs official FusionFix (plus the GFWL Patch extracted on top for GFWL multiplayer targets) and/or Shader Fixes when downgrading for GTA Connected.\n\n" +
         "Generally not necessary, but it provides a lot of improvements&fixes to the shaders and visuals.";
 
     private const string FusionFixMinTip =
-        "This option installs the FusionFix-GFWLMin patch, which overall increases the stability in Multiplayer by disabling anything that would only apply to Singleplayer but never Multiplayer.";
+        "FusionFix-GFWLMin is an outdated full fork, offered only as an optional fallback and not recommended.\n\n" +
+        "By default GFWL multiplayer uses official FusionFix with the current GFWL Patch extracted on top. Only enable this if you specifically need the old GFWLMin build.";
 
     private const string ZMenuTip =
         "This option installs ZMenu, a trainer commonly used in Multiplayer.";
 
     private const string GfwlSingleplayerTip =
         "This option will attempt to ensure GFWL compatibility by installing the GFWL redists and ensuring there is no xlive.dll in the folder.\n\n" +
-        "This tool does not guarantee 100% compatibility, however. Also it's highly recommended to install ZolikaPatch if enabling this.";
+        "This tool does not guarantee 100% compatibility, however. Also it's highly recommended to keep a patch (OpenPreCEPatch/XLivelessAddon) installed if enabling this.";
 
     private const string GfwlMultiplayerTip =
         "This option will attempt to ensure GFWL compatibility by installing the GFWL redists and ensuring there is no xlive.dll in the folder.\n\n" +

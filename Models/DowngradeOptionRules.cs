@@ -14,7 +14,6 @@ public static class DowngradeOptionRules
             InstallOpenPreCe = false,
             InstallZolikaPatch = true,
             InstallFusionFix = true,
-            InstallFusionFixMin = true,
             InstallZMenu = true,
             InstallXLiveless = false
         }
@@ -89,6 +88,7 @@ public static class DowngradeOptionRules
             InstallOpenPreCe = !options.IsMultiplayer,
             InstallZolikaPatch = options.IsMultiplayer,
             InstallXLiveless = !options.IsMultiplayer,
+            InstallFusionFixMin = false,
             Version = GameVersion.Patch1080
         });
 
@@ -159,21 +159,10 @@ public static class DowngradeOptionRules
             return options;
 
         DowngradeOptions result = options with { MultiplayerTarget = target };
-        result = target switch
+        if (target == MultiplayerTarget.Gtac)
         {
-            MultiplayerTarget.Gfwl => result with
-            {
-                InstallFusionFixMin = result.InstallFusionFix
-            },
-            MultiplayerTarget.Gtac => result with
-            {
-                InstallFusionFixMin = false
-            },
-            _ => result with
-            {
-                InstallFusionFixMin = result.InstallFusionFix
-            }
-        };
+            result = result with { InstallFusionFixMin = false };
+        }
 
         return Normalize(result);
     }

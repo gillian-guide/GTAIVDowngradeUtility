@@ -240,16 +240,11 @@ internal sealed class PackageService
                 RemoteAssetCatalog.FusionFixLatest,
                 RemoteAssetCatalog.FusionFixOfficialNames,
                 "FusionFix"),
-            FusionFixVariant.Gfwl => (
-                "gfwl",
-                RemoteAssetCatalog.FusionFixGfwlLatest,
-                RemoteAssetCatalog.FusionFixGfwlNames,
-                "FusionFix-GFWL"),
             _ => (
                 "gfwlmin",
                 RemoteAssetCatalog.FusionFixGfwlMinLatest,
                 RemoteAssetCatalog.FusionFixGfwlMinNames,
-                "FusionFix-GFWLMin")
+                "FusionFix-GFWLMin (outdated)")
         };
 
         string targetDirectory = Path.Combine(_filesRoot, "FusionFix");
@@ -333,6 +328,93 @@ internal sealed class PackageService
         if (FileSystemService.FindFile(targetDirectory, "GTAIV.EFLC.FusionFix.asi") is null ||
             !File.Exists(layoutMarkerPath))
             throw new InvalidOperationException($"{displayName} is not available in the local cache.");
+    }
+
+    public async Task EnsureFusionFixGfwlPatchAsync(CancellationToken cancellationToken = default)
+    {
+        const string displayName = "GFWL Patch";
+        string targetDirectory = Path.Combine(_filesRoot, "FusionFixGfwlPatch");
+        string[] requiredFiles =
+        [
+            "update/GTAIV.EFLC.FusionFix/IV/!GTAIV.GFWLPatch.img",
+            "update/GTAIV.EFLC.FusionFix/TBoGT/!TBOGT.GFWLPatch.img",
+            "update/GTAIV.EFLC.FusionFix/TLAD/!TLAD.GFWLPatch.img"
+        ];
+        bool cacheUsable = requiredFiles
+            .All(file => File.Exists(Path.Combine(targetDirectory, file.Replace('/', Path.DirectorySeparatorChar))));
+
+        async Task UpdateAsync()
+        {
+            Report($"Checking {displayName}...");
+            GitHubRelease release = await _releases
+                .GetReleaseAsync(RemoteAssetCatalog.FusionFixGfwlPatchLatest, cancellationToken)
+                .ConfigureAwait(false);
+            string latestTag = release.TagName ?? throw new InvalidOperationException(
+                "The GFWL Patch release has no tag name.");
+
+            if (cacheUsable &&
+                string.Equals(_settings.FusionFixGfwlPatchVersion, latestTag, StringComparison.OrdinalIgnoreCase))
+            {
+                Logger.Info($" {displayName} {latestTag} is already cached.");
+                return;
+            }
+
+            GitHubAsset asset = ReleaseAssetSelector.SelectAsset(
+                release, displayName, RemoteAssetCatalog.FusionFixGfwlPatchNames);
+            using TempDirectory temp = TempDirectory.Create();
+            string archivePath = temp.CreateFile(".zip");
+            await DownloadAssetAsync(asset, $"{displayName} {latestTag}", archivePath, cancellationToken)
+                .ConfigureAwait(false);
+
+            Report($"Extracting {displayName}...");
+            string staging = CreateStagingDirectory(targetDirectory);
+            try
+            {
+                await Task.Run(() => SafeZipExtractor.ExtractToDirectory(archivePath, staging), cancellationToken)
+                    .ConfigureAwait(false);
+
+                List<string> missing = requiredFiles
+                    .Where(file => !File.Exists(Path.Combine(staging, file.Replace('/', Path.DirectorySeparatorChar))))
+                    .ToList();
+                if (missing.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        $"The {displayName} archive is missing: " + string.Join(", ", missing));
+                }
+
+                ReplaceDirectory(staging, targetDirectory);
+            }
+            finally
+            {
+                TryDeleteDirectory(staging);
+            }
+
+            _settings.FusionFixGfwlPatchVersion = latestTag;
+            _settingsService.Save(_settings);
+            Logger.Info($" {displayName} {latestTag} downloaded and extracted.");
+        }
+
+        if (cacheUsable)
+        {
+            try
+            {
+                await UpdateAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.Warn(ex, " Could not update GFWL Patch; using the cached copy.");
+            }
+        }
+        else
+        {
+            await UpdateAsync().ConfigureAwait(false);
+        }
+
+        if (requiredFiles.Any(file =>
+                !File.Exists(Path.Combine(targetDirectory, file.Replace('/', Path.DirectorySeparatorChar)))))
+        {
+            throw new InvalidOperationException("GFWL Patch is not available in the local cache.");
+        }
     }
 
     public async Task EnsureOpenPreCeAsync(CancellationToken cancellationToken = default)
