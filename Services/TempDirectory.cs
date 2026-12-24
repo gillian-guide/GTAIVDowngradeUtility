@@ -20,7 +20,7 @@ internal sealed class TempDirectory : IDisposable
     {
         try
         {
-            Directory.Delete(Path, recursive: true);
+            FileSystemService.DeleteDirectoryTree(Path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

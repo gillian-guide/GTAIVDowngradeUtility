@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using GTAIVDowngradeUtilityWPF.Models;
 using GTAIVDowngradeUtilityWPF.Services.Network;
 using NLog;
@@ -46,6 +45,7 @@ internal sealed class PackageService
         _settingsService = settingsService;
         _settings = settings;
         _progress = progress;
+        CleanupStaleCacheArtifacts();
     }
 
     public string FilesRoot => _filesRoot;
@@ -74,17 +74,26 @@ internal sealed class PackageService
         await DownloadAssetAsync(asset, "base assets", archivePath, cancellationToken).ConfigureAwait(false);
 
         Report("Extracting base assets...");
+        string stagingRoot = Path.Combine(temp.Path, "extracted");
         await Task.Run(() =>
         {
-            Directory.CreateDirectory(_filesRoot);
-            ZipFile.ExtractToDirectory(archivePath, _filesRoot, overwriteFiles: true);
+            SafeZipExtractor.ExtractToDirectory(archivePath, stagingRoot);
+            IReadOnlyList<string> stagingMissing = GetMissingBaseAssets(stagingRoot);
+            if (stagingMissing.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "The downloaded BaseAssets.zip is missing required files: " + string.Join(", ", stagingMissing));
+            }
+
+            // Only merge a fully validated archive, and replace individual files atomically.
+            FileSystemService.CopyFolder(stagingRoot, _filesRoot, overwrite: true);
         }, cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<string> missing = GetMissingBaseAssets(_filesRoot);
         if (missing.Count > 0)
         {
             throw new InvalidOperationException(
-                "The downloaded BaseAssets.zip is missing required files: " + string.Join(", ", missing));
+                "Extracting BaseAssets.zip did not produce the required files: " + string.Join(", ", missing));
         }
 
         Logger.Info(" Base downgrade assets are ready.");
@@ -180,7 +189,7 @@ internal sealed class PackageService
             string staging = CreateStagingDirectory(targetDirectory);
             try
             {
-                await Task.Run(() => ZipFile.ExtractToDirectory(archivePath, staging, overwriteFiles: true), cancellationToken)
+                await Task.Run(() => SafeZipExtractor.ExtractToDirectory(archivePath, staging), cancellationToken)
                     .ConfigureAwait(false);
 
                 string? extracted = FileSystemService.FindFile(staging, "dinput8.dll")
@@ -278,7 +287,7 @@ internal sealed class PackageService
             string staging = CreateStagingDirectory(targetDirectory);
             try
             {
-                await Task.Run(() => ZipFile.ExtractToDirectory(archivePath, staging, overwriteFiles: true), cancellationToken)
+                await Task.Run(() => SafeZipExtractor.ExtractToDirectory(archivePath, staging), cancellationToken)
                     .ConfigureAwait(false);
 
                 // The archive ships its own copy of Ultimate ASI Loader. The utility installs UAL
@@ -368,7 +377,7 @@ internal sealed class PackageService
             string staging = CreateStagingDirectory(targetDirectory);
             try
             {
-                await Task.Run(() => ZipFile.ExtractToDirectory(archivePath, staging, overwriteFiles: true), cancellationToken)
+                await Task.Run(() => SafeZipExtractor.ExtractToDirectory(archivePath, staging), cancellationToken)
                     .ConfigureAwait(false);
 
                 EnsureFilesAtRoot(staging, requiredFiles);
@@ -444,7 +453,7 @@ internal sealed class PackageService
             string staging = CreateStagingDirectory(targetDirectory);
             try
             {
-                await Task.Run(() => ZipFile.ExtractToDirectory(archivePath, staging, overwriteFiles: true), cancellationToken)
+                await Task.Run(() => SafeZipExtractor.ExtractToDirectory(archivePath, staging), cancellationToken)
                     .ConfigureAwait(false);
 
                 EnsureFilesAtRoot(staging, requiredFiles);
@@ -509,7 +518,7 @@ internal sealed class PackageService
         string staging = CreateStagingDirectory(targetDirectory);
         try
         {
-            await Task.Run(() => ZipFile.ExtractToDirectory(archivePath, staging, overwriteFiles: true), cancellationToken)
+            await Task.Run(() => SafeZipExtractor.ExtractToDirectory(archivePath, staging), cancellationToken)
                 .ConfigureAwait(false);
 
             if (!FileSystemService.HasAnyFile(staging))
@@ -581,16 +590,44 @@ internal sealed class PackageService
             if (nested is null)
                 throw new InvalidOperationException($"The downloaded archive did not contain {fileName}.");
 
-            File.Copy(nested, directPath, overwrite: true);
+            FileSystemService.CopyFileAtomic(nested, directPath);
         }
     }
 
     private static void ReplaceDirectory(string staging, string targetDirectory)
     {
+        string? previousDirectory = null;
         if (Directory.Exists(targetDirectory))
-            Directory.Delete(targetDirectory, recursive: true);
+        {
+            previousDirectory = targetDirectory + ".old-" + Guid.NewGuid().ToString("N");
+            Directory.Move(targetDirectory, previousDirectory);
+        }
 
-        Directory.Move(staging, targetDirectory);
+        try
+        {
+            Directory.Move(staging, targetDirectory);
+        }
+        catch
+        {
+            if (previousDirectory is not null &&
+                Directory.Exists(previousDirectory) &&
+                !Directory.Exists(targetDirectory))
+            {
+                try
+                {
+                    Directory.Move(previousDirectory, targetDirectory);
+                }
+                catch (Exception rollbackException) when (rollbackException is IOException or UnauthorizedAccessException)
+                {
+                    Logger.Error(rollbackException, $" Could not restore previous cache directory {targetDirectory}.");
+                }
+            }
+
+            throw;
+        }
+
+        if (previousDirectory is not null)
+            TryDeleteDirectory(previousDirectory);
     }
 
     private static void TryDeleteDirectory(string path)
@@ -598,11 +635,51 @@ internal sealed class PackageService
         try
         {
             if (Directory.Exists(path))
-                Directory.Delete(path, recursive: true);
+                FileSystemService.DeleteDirectoryTree(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Logger.Debug(ex, $" Could not clean temporary staging directory {path}.");
+            Logger.Debug(ex, $" Could not clean temporary directory {path}.");
+        }
+    }
+
+    private void CleanupStaleCacheArtifacts()
+    {
+        if (!Directory.Exists(_filesRoot))
+            return;
+
+        try
+        {
+            foreach (string directory in Directory.EnumerateDirectories(_filesRoot))
+            {
+                string name = Path.GetFileName(directory);
+                if (name.Contains(".staging-", StringComparison.Ordinal) ||
+                    name.Contains(".old-", StringComparison.Ordinal))
+                {
+                    Logger.Debug($" Cleaning stale cache artifact {directory}.");
+                    TryDeleteDirectory(directory);
+                }
+            }
+
+            foreach (string file in Directory.EnumerateFiles(_filesRoot, "*.tmp", SearchOption.AllDirectories))
+            {
+                string name = Path.GetFileName(file);
+                if (!name.StartsWith('.') || !name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                try
+                {
+                    File.Delete(file);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Logger.Debug(ex, $" Could not clean stale temporary file {file}.");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Debug(ex, " Could not scan the Files folder for stale cache artifacts.");
         }
     }
 

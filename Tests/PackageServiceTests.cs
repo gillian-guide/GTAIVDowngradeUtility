@@ -260,4 +260,21 @@ public sealed class PackageServiceTests : IDisposable
         await service.EnsureRedistAsync();
         Assert.Equal(1, releases.DownloadCounts[assetUrl]);
     }
+
+    [Fact]
+    public void Constructor_CleansStaleStagingOldAndTemporaryFilesFromFailedRuns()
+    {
+        string filesRoot = _workspace.Combine("Files");
+        _workspace.WriteFile("Files/FusionFix.staging-abandoned/file.txt", "stale");
+        _workspace.WriteFile("Files/Redist.old-abandoned/file.txt", "stale");
+        _workspace.WriteFile("Files/sub/.download.zip.abc.tmp", "partial");
+        _workspace.WriteFile("Files/user.tmp", "keep");
+
+        CreateService(filesRoot);
+
+        Assert.False(Directory.Exists(Path.Combine(filesRoot, "FusionFix.staging-abandoned")));
+        Assert.False(Directory.Exists(Path.Combine(filesRoot, "Redist.old-abandoned")));
+        Assert.False(File.Exists(Path.Combine(filesRoot, "sub", ".download.zip.abc.tmp")));
+        Assert.True(File.Exists(Path.Combine(filesRoot, "user.tmp")));
+    }
 }

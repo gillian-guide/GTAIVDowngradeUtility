@@ -85,9 +85,24 @@ public sealed class SettingsService
             Directory.CreateDirectory(directory);
 
         string json = JsonSerializer.Serialize(settings, SettingsJsonContext.Default.AppSettings);
-        string temporaryPath = SettingsPath + ".tmp";
-        File.WriteAllText(temporaryPath, json);
-        File.Move(temporaryPath, SettingsPath, overwrite: true);
+        string temporaryPath = $"{SettingsPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, json);
+            File.Move(temporaryPath, SettingsPath, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Logger.Debug(ex, $" Could not remove temporary settings file {temporaryPath}.");
+            }
+        }
     }
 
     /// <summary>

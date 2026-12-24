@@ -1,4 +1,5 @@
 using System.Text;
+using NLog;
 
 namespace GTAIVDowngradeUtilityWPF.Services;
 
@@ -9,6 +10,7 @@ public sealed class IniEditorService
 {
     private const string DefaultValue = "N/A";
     private const string InlineCommentSeparator = " //";
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
     private sealed class IniEntry
     {
@@ -200,7 +202,31 @@ public sealed class IniEditorService
                 builder.Append(_newLine);
         }
 
-        File.WriteAllText(_filePath, builder.ToString());
+        string fullPath = Path.GetFullPath(_filePath);
+        string? directory = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        string temporaryPath = Path.Combine(
+            directory ?? string.Empty,
+            $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.WriteAllText(temporaryPath, builder.ToString());
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Logger.Debug(ex, $" Could not remove temporary INI file {temporaryPath}.");
+            }
+        }
     }
 
     private IniEntry? FindEntry(string section, string key)

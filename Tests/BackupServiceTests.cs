@@ -45,6 +45,7 @@ public sealed class BackupServiceTests : IDisposable
         Assert.Equal("gxt", File.ReadAllText(Path.Combine(backup, "common", "text", "american.gxt")));
         Assert.False(Directory.Exists(Path.Combine(backup, "pc")));
         Assert.False(File.Exists(Path.Combine(backup, "pc", "audio", "sfx", "radio_vladivostok.rpf")));
+        AssertNoTemporaryBackupFolders(gameDir);
     }
 
     [Fact]
@@ -58,6 +59,7 @@ public sealed class BackupServiceTests : IDisposable
         Assert.Equal("radio", File.ReadAllText(Path.Combine(backup, "pc", "audio", "sfx", "radio_vladivostok.rpf")));
         Assert.Equal("config", File.ReadAllText(Path.Combine(backup, "pc", "audio", "config", "GAME.DAT16")));
         Assert.False(File.Exists(Path.Combine(backup, "pc", "audio", "sfx", "not_in_list.rpf")));
+        AssertNoTemporaryBackupFolders(gameDir);
     }
 
     [Fact]
@@ -73,5 +75,46 @@ public sealed class BackupServiceTests : IDisposable
         string backup = Path.Combine(gameDir, "backup");
         Assert.False(File.Exists(Path.Combine(backup, "stale.asi")));
         Assert.Equal("new", File.ReadAllText(Path.Combine(backup, "GTAIV.exe")));
+        AssertNoTemporaryBackupFolders(gameDir);
+    }
+
+    [Fact]
+    public void CreateBackup_WithoutClearingExistingBackup_PreservesOldFiles()
+    {
+        string gameDir = _workspace.CreateDirectory("game");
+        _workspace.WriteFile("game/GTAIV.exe", "new");
+        _workspace.WriteFile("game/backup/keep.txt", "old");
+
+        BackupService.CreateBackup(gameDir, includeAudio: false, clearExisting: false);
+
+        Assert.Equal("old", File.ReadAllText(Path.Combine(gameDir, "backup", "keep.txt")));
+        Assert.Equal("new", File.ReadAllText(Path.Combine(gameDir, "backup", "GTAIV.exe")));
+        AssertNoTemporaryBackupFolders(gameDir);
+    }
+
+    [Fact]
+    public void CreateBackup_FailureLeavesExistingBackupUntouchedAndCleansStaging()
+    {
+        string gameDir = _workspace.CreateDirectory("game");
+        string lockedFile = _workspace.WriteFile("game/GTAIV.exe", "new");
+        _workspace.WriteFile("game/backup/keep.txt", "old");
+
+        using (new FileStream(lockedFile, FileMode.Open, FileAccess.Write, FileShare.None))
+        {
+            Assert.ThrowsAny<IOException>(() =>
+                BackupService.CreateBackup(gameDir, includeAudio: false, clearExisting: true));
+        }
+
+        Assert.Equal("old", File.ReadAllText(Path.Combine(gameDir, "backup", "keep.txt")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "backup", "GTAIV.exe")));
+        AssertNoTemporaryBackupFolders(gameDir);
+    }
+
+    private static void AssertNoTemporaryBackupFolders(string gameDir)
+    {
+        Assert.DoesNotContain(
+            Directory.EnumerateDirectories(gameDir),
+            path => Path.GetFileName(path).StartsWith("backup.staging-", StringComparison.Ordinal) ||
+                    Path.GetFileName(path).StartsWith("backup.old-", StringComparison.Ordinal));
     }
 }

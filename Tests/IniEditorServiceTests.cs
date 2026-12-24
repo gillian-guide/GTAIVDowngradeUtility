@@ -34,6 +34,9 @@ public sealed class IniEditorServiceTests : IDisposable
         Assert.Contains("SkipIntro=0\r\n", saved);
         Assert.Contains("[Other]\r\nValue = abc\r\n", saved);
         Assert.DoesNotContain("\n\n", saved.Replace("\r\n", "\n").Replace("0\n\n[Other]", "0\n[Other]"));
+        Assert.DoesNotContain(
+            Directory.EnumerateFiles(_workspace.Root),
+            path => Path.GetFileName(path).Contains(".tmp", StringComparison.Ordinal));
     }
 
     [Fact]

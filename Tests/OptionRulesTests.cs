@@ -202,7 +202,7 @@ public sealed class OptionRulesTests
     }
 
     [Fact]
-    public void Singleplayer_GfwlDisablesXlivelessAndUncheckingRestoresIt()
+    public void Singleplayer_GfwlKeepsXlivelessAddonAndStillDisablesSteamAchievements()
     {
         DowngradeOptions options = DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer) with
         {
@@ -213,7 +213,7 @@ public sealed class OptionRulesTests
 
         DowngradeOptions gfwl = DowngradeOptionRules.WithGfwlCompatibility(options, true);
         Assert.True(gfwl.IsGfwl);
-        Assert.False(gfwl.InstallXLiveless);
+        Assert.True(gfwl.InstallXLiveless);
         Assert.False(gfwl.InstallSteamAchievements);
         Assert.True(gfwl.InstallOpenPreCe);
         Assert.True(gfwl.InstallFusionFix);
@@ -222,6 +222,25 @@ public sealed class OptionRulesTests
         Assert.False(back.IsGfwl);
         Assert.True(back.InstallXLiveless);
         Assert.True(back.InstallSteamAchievements);
+    }
+
+    [Fact]
+    public void Singleplayer_StandaloneXlivelessAddonIsAllowedAlongsideGfwl()
+    {
+        DowngradeOptions options = DowngradeOptionRules.WithOpenPreCe(
+            DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer), false);
+        options = DowngradeOptionRules.WithGfwlCompatibility(options, true);
+
+        Assert.True(options.IsGfwl);
+        Assert.False(options.InstallOpenPreCe);
+        Assert.True(options.InstallXLiveless);
+        Assert.True(options.InstallFusionFix);
+        Assert.True(options.InstallOfficialFusionFix);
+
+        DowngradeOptions disabled = DowngradeOptionRules.WithXLiveless(options, false);
+        Assert.False(disabled.InstallXLiveless);
+        // GFWL compatibility still satisfies the FusionFix compatibility requirement.
+        Assert.True(disabled.InstallFusionFix);
     }
 
     [Fact]
@@ -339,6 +358,22 @@ public sealed class OptionRulesTests
         Assert.False(mpReset.InstallXLiveless);
         Assert.False(mpReset.FullDowngrade);
         Assert.Equal(GameVersion.Patch1080, mpReset.Version);
+    }
+
+    [Fact]
+    public void LeaveAdvanced_WithSingleplayerGfwl_KeepsXlivelessAddonSelected()
+    {
+        DowngradeOptions gfwl = DowngradeOptionRules.WithGfwlCompatibility(
+            DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer), true);
+        gfwl = gfwl with { FullDowngrade = true, InstallXLiveless = true };
+
+        DowngradeOptions reset = DowngradeOptionRules.LeaveAdvanced(gfwl);
+
+        Assert.False(reset.FullDowngrade);
+        Assert.True(reset.IsGfwl);
+        Assert.True(reset.InstallOpenPreCe);
+        Assert.True(reset.InstallXLiveless);
+        Assert.True(reset.InstallFusionFix);
     }
 
     [Fact]

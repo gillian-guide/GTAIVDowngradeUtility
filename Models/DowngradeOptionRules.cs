@@ -53,8 +53,8 @@ public static class DowngradeOptionRules
             }
         }
 
-        // XLivelessAddon is singleplayer-only and unavailable alongside GFWL compatibility.
-        if (options.IsMultiplayer || options.IsGfwl)
+        // XLivelessAddon is singleplayer-only; the gillian-guide release also works with GFWL.
+        if (options.IsMultiplayer)
         {
             if (options.InstallXLiveless)
                 options = options with { InstallXLiveless = false };
@@ -97,7 +97,7 @@ public static class DowngradeOptionRules
             DowngradeRadio = false,
             InstallOpenPreCe = !options.IsMultiplayer,
             InstallZolikaPatch = options.IsMultiplayer,
-            InstallXLiveless = !options.IsMultiplayer && !options.IsGfwl,
+            InstallXLiveless = !options.IsMultiplayer,
             InstallSteamAchievements = false,
             Version = GameVersion.Patch1080
         });
@@ -120,13 +120,11 @@ public static class DowngradeOptionRules
             ? Normalize(options with
             {
                 MakeGfwlCompatible = true,
-                InstallXLiveless = false,
                 InstallSteamAchievements = false
             })
             : Normalize(options with
             {
                 MakeGfwlCompatible = false,
-                InstallXLiveless = true,
                 InstallSteamAchievements = options.IsSteamInstall
             });
     }
@@ -142,7 +140,7 @@ public static class DowngradeOptionRules
     public static DowngradeOptions WithXLiveless(DowngradeOptions options, bool value)
     {
         if (value)
-            return options.IsGfwl ? options : Normalize(options with { InstallXLiveless = true });
+            return Normalize(options with { InstallXLiveless = true });
 
         return Normalize(options with { InstallXLiveless = false });
     }

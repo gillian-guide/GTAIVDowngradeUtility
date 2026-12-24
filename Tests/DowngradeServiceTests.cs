@@ -158,15 +158,22 @@ public sealed class DowngradeServiceTests : IDisposable
         Assert.Equal("new-ual", File.ReadAllText(Path.Combine(gameDir, "xlive.dll")));
         Assert.False(File.Exists(Path.Combine(gameDir, "dinput8.dll")));
 
-        Assert.Equal("opcep-asi", File.ReadAllText(Path.Combine(gameDir, "IV.EFLC.OpenPreCEPatch.asi")));
-        Assert.Equal("opcep-ini", File.ReadAllText(Path.Combine(gameDir, "IV.EFLC.OpenPreCEPatch.ini")));
-        Assert.Equal("bundled-xl-asi", File.ReadAllText(Path.Combine(gameDir, "XLivelessAddon.asi")));
-        Assert.Equal("bundled-xl-ini", File.ReadAllText(Path.Combine(gameDir, "XLivelessAddon.ini")));
+        string plugins = Path.Combine(gameDir, "plugins");
+        Assert.Equal("opcep-asi", File.ReadAllText(Path.Combine(plugins, "IV.EFLC.OpenPreCEPatch.asi")));
+        Assert.Equal("opcep-ini", File.ReadAllText(Path.Combine(plugins, "IV.EFLC.OpenPreCEPatch.ini")));
+        Assert.Equal("bundled-xl-asi", File.ReadAllText(Path.Combine(plugins, "XLivelessAddon.asi")));
+        Assert.Equal("bundled-xl-ini", File.ReadAllText(Path.Combine(plugins, "XLivelessAddon.ini")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "IV.EFLC.OpenPreCEPatch.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "IV.EFLC.OpenPreCEPatch.ini")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "XLivelessAddon.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "XLivelessAddon.ini")));
         Assert.False(File.Exists(Path.Combine(gameDir, "ZolikaPatch.asi")));
         Assert.False(File.Exists(Path.Combine(gameDir, "ZolikaPatch.ini")));
+        Assert.False(File.Exists(Path.Combine(plugins, "ZolikaPatch.asi")));
+        Assert.False(File.Exists(Path.Combine(plugins, "ZolikaPatch.ini")));
 
-        Assert.Equal("ff-asi", File.ReadAllText(Path.Combine(gameDir, "plugins", "GTAIV.EFLC.FusionFix.asi")));
-        Assert.Equal("ff-ini", File.ReadAllText(Path.Combine(gameDir, "plugins", "GTAIV.EFLC.FusionFix.ini")));
+        Assert.Equal("ff-asi", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.asi")));
+        Assert.Equal("ff-ini", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.ini")));
         Assert.Equal("ff-shader", File.ReadAllText(Path.Combine(gameDir, "update", "common", "shaders", "rmptfx_default.fxc")));
         Assert.Equal("ff-d3d9", File.ReadAllText(Path.Combine(gameDir, "d3d9.dll")));
         Assert.Equal("ff-vulkan", File.ReadAllText(Path.Combine(gameDir, "vulkan.dll")));
@@ -200,12 +207,49 @@ public sealed class DowngradeServiceTests : IDisposable
 
         Assert.Equal(DowngradeOutcome.Completed, outcome);
         string gameDir = env.GameDirectory;
+        string plugins = Path.Combine(gameDir, "plugins");
         Assert.False(File.Exists(Path.Combine(gameDir, "IV.EFLC.OpenPreCEPatch.asi")));
         Assert.False(File.Exists(Path.Combine(gameDir, "IV.EFLC.OpenPreCEPatch.ini")));
-        Assert.Equal("standalone-xl-asi", File.ReadAllText(Path.Combine(gameDir, "XLivelessAddon.asi")));
-        Assert.Equal("standalone-xl-ini", File.ReadAllText(Path.Combine(gameDir, "XLivelessAddon.ini")));
-        Assert.Equal("ff-asi", File.ReadAllText(Path.Combine(gameDir, "plugins", "GTAIV.EFLC.FusionFix.asi")));
+        Assert.False(File.Exists(Path.Combine(plugins, "IV.EFLC.OpenPreCEPatch.asi")));
+        Assert.False(File.Exists(Path.Combine(plugins, "IV.EFLC.OpenPreCEPatch.ini")));
+        Assert.Equal("standalone-xl-asi", File.ReadAllText(Path.Combine(plugins, "XLivelessAddon.asi")));
+        Assert.Equal("standalone-xl-ini", File.ReadAllText(Path.Combine(plugins, "XLivelessAddon.ini")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "XLivelessAddon.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "XLivelessAddon.ini")));
+        Assert.Equal("ff-asi", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.asi")));
         Assert.Equal("new-ual", File.ReadAllText(Path.Combine(gameDir, "xlive.dll")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "OldMod.asi")));
+        Assert.Empty(env.Releases.DownloadCounts);
+    }
+
+    [Fact]
+    public async Task Singleplayer_Gfwl_InstallsXlivelessAddonAlongsideGfwlCompatibility()
+    {
+        TestEnvironment env = CreateEnvironment();
+        DowngradeOptions options = DowngradeOptionRules.WithGfwlCompatibility(
+            DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer), true);
+        Assert.True(options.IsGfwl);
+        Assert.True(options.InstallOpenPreCe);
+        Assert.True(options.InstallXLiveless);
+        Assert.True(options.InstallFusionFix);
+
+        DowngradeOutcome outcome = await env.CreateService().RunAsync(options, env.GameDirectory);
+
+        Assert.Equal(DowngradeOutcome.Completed, outcome);
+        string gameDir = env.GameDirectory;
+        string plugins = Path.Combine(gameDir, "plugins");
+        Assert.Equal("new-ual", File.ReadAllText(Path.Combine(gameDir, "dinput8.dll")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "xlive.dll")));
+        Assert.Equal("opcep-asi", File.ReadAllText(Path.Combine(plugins, "IV.EFLC.OpenPreCEPatch.asi")));
+        Assert.Equal("opcep-ini", File.ReadAllText(Path.Combine(plugins, "IV.EFLC.OpenPreCEPatch.ini")));
+        Assert.Equal("bundled-xl-asi", File.ReadAllText(Path.Combine(plugins, "XLivelessAddon.asi")));
+        Assert.Equal("bundled-xl-ini", File.ReadAllText(Path.Combine(plugins, "XLivelessAddon.ini")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "IV.EFLC.OpenPreCEPatch.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "XLivelessAddon.asi")));
+        Assert.True(File.Exists(Path.Combine(gameDir, "GTAIV.exe.cat")));
+        Assert.True(File.Exists(Path.Combine(plugins, "GFWLProtectionDisabler2019.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "GFWLProtectionDisabler2019.asi")));
+        Assert.Equal("ff-asi", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.asi")));
         Assert.False(File.Exists(Path.Combine(gameDir, "OldMod.asi")));
         Assert.Empty(env.Releases.DownloadCounts);
     }
@@ -268,7 +312,10 @@ public sealed class DowngradeServiceTests : IDisposable
         Assert.False(File.Exists(Path.Combine(env.GameDirectory, "target.bin")));
         Assert.Equal("target-rpf", File.ReadAllText(Path.Combine(env.GameDirectory, "target.rpf")));
         Assert.False(File.Exists(Path.Combine(env.GameDirectory, "obsolete.tmp")));
-        Assert.Equal("opcep-asi", File.ReadAllText(Path.Combine(env.GameDirectory, "IV.EFLC.OpenPreCEPatch.asi")));
+        Assert.Equal("opcep-asi", File.ReadAllText(Path.Combine(env.GameDirectory, "plugins", "IV.EFLC.OpenPreCEPatch.asi")));
+        Assert.False(File.Exists(Path.Combine(env.GameDirectory, "IV.EFLC.OpenPreCEPatch.asi")));
+        Assert.False(File.Exists(Path.Combine(env.GameDirectory, "install.bat")));
+        Assert.False(File.Exists(Path.Combine(env.GameDirectory, "jptch.exe")));
         Assert.False(File.Exists(Path.Combine(env.GameDirectory, "OldMod.asi")));
     }
 
@@ -289,5 +336,64 @@ public sealed class DowngradeServiceTests : IDisposable
         Assert.Equal("old-exe", File.ReadAllText(Path.Combine(env.GameDirectory, "GTAIV.exe")));
         Assert.True(File.Exists(Path.Combine(env.GameDirectory, "OldMod.asi")));
         Assert.Empty(env.Releases.DownloadCounts);
+    }
+
+    [Fact]
+    public async Task MultiplayerDefault_InstallsEveryAsiPluginUnderPluginsDirectory()
+    {
+        TestEnvironment env = CreateEnvironment();
+        Write(env.FilesRoot, "ZMenu/ZMenuIV.asi", "zmenu-asi");
+        Write(env.FilesRoot, "ZMenu/GFWLProtectionDisabler2019.asi", "zmenu-gfwl-asi");
+        Write(env.FilesRoot, "ZMenu/bass.dll", "zmenu-bass");
+        Write(env.FilesRoot, "ZMenu/objects.ini", "zmenu-objects");
+        Write(env.FilesRoot, "ZMenu/dinput8.dll", "zmenu-old-loader");
+        Write(env.FilesRoot, "ZMenu/ZMenuAssets/test.txt", "zmenu-asset");
+
+        string gfwlMinZip = _workspace.Combine("fixtures", "gfwlmin.zip");
+        ZipTestHelper.CreateZip(
+            gfwlMinZip,
+            ("dinput8.dll", "bundled-loader"),
+            ("plugins/GTAIV.EFLC.FusionFix.asi", "ff-gfwlmin-asi"),
+            ("plugins/GTAIV.EFLC.FusionFix.ini", "ff-gfwlmin-ini"),
+            ("update/update.txt", "ff-update"));
+        const string gfwlMinUrl = "https://fake.invalid/gfwlmin.zip";
+        env.Releases.AddRelease(
+            RemoteAssetCatalog.FusionFixGfwlMinLatest,
+            "v3.5.1-2",
+            ("GTAIV.EFLC.FusionFix-GFWLMin.zip", gfwlMinUrl));
+        env.Releases.AddDownloadSource(gfwlMinUrl, gfwlMinZip);
+
+        DowngradeOutcome outcome = await env.CreateService().RunAsync(
+            DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer), env.GameDirectory);
+
+        Assert.Equal(DowngradeOutcome.Completed, outcome);
+        string gameDir = env.GameDirectory;
+        string plugins = Path.Combine(gameDir, "plugins");
+
+        Assert.Equal("new-ual", File.ReadAllText(Path.Combine(gameDir, "dinput8.dll")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "xlive.dll")));
+        Assert.Equal("base-ZolikaPatch.asi", File.ReadAllText(Path.Combine(plugins, "ZolikaPatch.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "ZolikaPatch.asi")));
+        var zolikaIni = new IniEditorService(Path.Combine(plugins, "ZolikaPatch.ini"));
+        Assert.Equal("1", zolikaIni.ReadValue("Options", "BetterMPSync"));
+        Assert.Equal("0", zolikaIni.ReadValue("Options", "SkipIntro"));
+
+        Assert.Equal("ff-gfwlmin-asi", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.asi")));
+        Assert.Equal("ff-gfwlmin-ini", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.ini")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "GTAIV.EFLC.FusionFix.asi")));
+
+        Assert.Equal("zmenu-asi", File.ReadAllText(Path.Combine(plugins, "ZMenuIV.asi")));
+        Assert.Equal("zmenu-gfwl-asi", File.ReadAllText(Path.Combine(plugins, "GFWLProtectionDisabler2019.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "ZMenuIV.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "GFWLProtectionDisabler2019.asi")));
+        Assert.Equal("zmenu-bass", File.ReadAllText(Path.Combine(gameDir, "bass.dll")));
+        Assert.Equal("zmenu-objects", File.ReadAllText(Path.Combine(gameDir, "objects.ini")));
+        Assert.Equal("zmenu-asset", File.ReadAllText(Path.Combine(gameDir, "ZMenuAssets", "test.txt")));
+        Assert.True(File.Exists(Path.Combine(gameDir, "GTAIV.exe.cat")));
+        Assert.Equal(1, env.Releases.DownloadCounts[gfwlMinUrl]);
+        Assert.False(File.Exists(Path.Combine(plugins, "OpenPreCEPatch.asi")));
+        Assert.DoesNotContain(
+            Directory.EnumerateFiles(gameDir, "*.asi", SearchOption.TopDirectoryOnly),
+            path => File.Exists(path));
     }
 }

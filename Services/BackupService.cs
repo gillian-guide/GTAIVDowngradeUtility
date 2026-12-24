@@ -67,78 +67,124 @@ public static class BackupService
     {
         Logger.Debug(" Starting backup...");
         string backupFolder = Path.Combine(gameDirectory, "backup");
+        string stagingFolder = Path.Combine(
+            gameDirectory,
+            "backup.staging-" + Guid.NewGuid().ToString("N"));
 
-        if (Directory.Exists(backupFolder) && clearExisting)
-            FileSystemService.ClearDirectory(backupFolder);
-
-        Directory.CreateDirectory(backupFolder);
+        Directory.CreateDirectory(stagingFolder);
 
         var counter = new CopyCounter();
 
-        foreach (string file in Directory.EnumerateFiles(gameDirectory))
+        try
         {
-            string destination = Path.Combine(backupFolder, Path.GetFileName(file));
-            File.Copy(file, destination, overwrite: true);
-            counter.Copied++;
-        }
+            // Preserve an existing backup when replacing is disabled; clearExisting starts fresh.
+            if (!clearExisting && Directory.Exists(backupFolder))
+                FileSystemService.CopyFolder(backupFolder, stagingFolder);
 
-        string pluginsFolder = Path.Combine(gameDirectory, "plugins");
-        if (Directory.Exists(pluginsFolder))
-            FileSystemService.CopyFolder(pluginsFolder, Path.Combine(backupFolder, "plugins"));
-        else
-            counter.Skipped++;
-
-        foreach (string shaderFolder in ShaderFolders)
-        {
-            foreach (string shaderFile in ShaderFiles)
+            foreach (string file in Directory.EnumerateFiles(gameDirectory))
             {
-                CopyIfExists(
-                    Path.Combine(gameDirectory, "common", "shaders", shaderFolder, shaderFile),
-                    Path.Combine(backupFolder, "common", "shaders", shaderFolder, shaderFile),
-                    counter);
-            }
-        }
-
-        CopyIfExists(
-            Path.Combine(gameDirectory, "common", "data", "cdimages", "script.img"),
-            Path.Combine(backupFolder, "common", "data", "cdimages", "script.img"),
-            counter);
-        CopyIfExists(
-            Path.Combine(gameDirectory, "common", "data", "cdimages", "script_network.img"),
-            Path.Combine(backupFolder, "common", "data", "cdimages", "script_network.img"),
-            counter);
-        CopyIfExists(
-            Path.Combine(gameDirectory, "common", "data", "frontend_menus.xml"),
-            Path.Combine(backupFolder, "common", "data", "frontend_menus.xml"),
-            counter);
-
-        string textFolder = Path.Combine(gameDirectory, "common", "text");
-        if (Directory.Exists(textFolder))
-            FileSystemService.CopyFolder(textFolder, Path.Combine(backupFolder, "common", "text"));
-        else
-            counter.Skipped++;
-
-        if (includeAudio)
-        {
-            foreach (string fileName in RadioSfxFiles)
-            {
-                CopyIfExists(
-                    Path.Combine(gameDirectory, "pc", "audio", "sfx", fileName),
-                    Path.Combine(backupFolder, "pc", "audio", "sfx", fileName),
-                    counter);
+                string destination = Path.Combine(stagingFolder, Path.GetFileName(file));
+                FileSystemService.CopyFileAtomic(file, destination);
+                counter.Copied++;
             }
 
-            foreach (string fileName in RadioConfigFiles)
-            {
-                CopyIfExists(
-                    Path.Combine(gameDirectory, "pc", "audio", "config", fileName),
-                    Path.Combine(backupFolder, "pc", "audio", "config", fileName),
-                    counter);
-            }
-        }
+            string pluginsFolder = Path.Combine(gameDirectory, "plugins");
+            if (Directory.Exists(pluginsFolder))
+                FileSystemService.CopyFolder(pluginsFolder, Path.Combine(stagingFolder, "plugins"));
+            else
+                counter.Skipped++;
 
-        Logger.Info($" Backup complete ({counter.Copied} files copied, {counter.Skipped} optional files skipped).");
-        return new BackupSummary(counter.Copied, counter.Skipped);
+            foreach (string shaderFolder in ShaderFolders)
+            {
+                foreach (string shaderFile in ShaderFiles)
+                {
+                    CopyIfExists(
+                        Path.Combine(gameDirectory, "common", "shaders", shaderFolder, shaderFile),
+                        Path.Combine(stagingFolder, "common", "shaders", shaderFolder, shaderFile),
+                        counter);
+                }
+            }
+
+            CopyIfExists(
+                Path.Combine(gameDirectory, "common", "data", "cdimages", "script.img"),
+                Path.Combine(stagingFolder, "common", "data", "cdimages", "script.img"),
+                counter);
+            CopyIfExists(
+                Path.Combine(gameDirectory, "common", "data", "cdimages", "script_network.img"),
+                Path.Combine(stagingFolder, "common", "data", "cdimages", "script_network.img"),
+                counter);
+            CopyIfExists(
+                Path.Combine(gameDirectory, "common", "data", "frontend_menus.xml"),
+                Path.Combine(stagingFolder, "common", "data", "frontend_menus.xml"),
+                counter);
+
+            string textFolder = Path.Combine(gameDirectory, "common", "text");
+            if (Directory.Exists(textFolder))
+                FileSystemService.CopyFolder(textFolder, Path.Combine(stagingFolder, "common", "text"));
+            else
+                counter.Skipped++;
+
+            if (includeAudio)
+            {
+                foreach (string fileName in RadioSfxFiles)
+                {
+                    CopyIfExists(
+                        Path.Combine(gameDirectory, "pc", "audio", "sfx", fileName),
+                        Path.Combine(stagingFolder, "pc", "audio", "sfx", fileName),
+                        counter);
+                }
+
+                foreach (string fileName in RadioConfigFiles)
+                {
+                    CopyIfExists(
+                        Path.Combine(gameDirectory, "pc", "audio", "config", fileName),
+                        Path.Combine(stagingFolder, "pc", "audio", "config", fileName),
+                        counter);
+                }
+            }
+
+            // Swap the completed staging folder into place; the previous backup is only removed
+            // after the new one is safely moved in, and is restored if the move fails.
+            string? previousBackup = null;
+            if (Directory.Exists(backupFolder))
+            {
+                previousBackup = backupFolder + ".old-" + Guid.NewGuid().ToString("N");
+                Directory.Move(backupFolder, previousBackup);
+            }
+
+            try
+            {
+                Directory.Move(stagingFolder, backupFolder);
+            }
+            catch
+            {
+                if (previousBackup is not null &&
+                    Directory.Exists(previousBackup) &&
+                    !Directory.Exists(backupFolder))
+                {
+                    try
+                    {
+                        Directory.Move(previousBackup, backupFolder);
+                    }
+                    catch (Exception rollbackException) when (rollbackException is IOException or UnauthorizedAccessException)
+                    {
+                        Logger.Error(rollbackException, " Could not restore the previous backup after a failed swap.");
+                    }
+                }
+
+                throw;
+            }
+
+            if (previousBackup is not null)
+                TryDeleteDirectory(previousBackup);
+
+            Logger.Info($" Backup complete ({counter.Copied} files copied, {counter.Skipped} optional files skipped).");
+            return new BackupSummary(counter.Copied, counter.Skipped);
+        }
+        finally
+        {
+            TryDeleteDirectory(stagingFolder);
+        }
     }
 
     private static void CopyIfExists(string source, string destination, CopyCounter counter)
@@ -154,8 +200,21 @@ public static class BackupService
         if (!string.IsNullOrEmpty(destinationDirectory))
             Directory.CreateDirectory(destinationDirectory);
 
-        File.Copy(source, destination, overwrite: true);
+        FileSystemService.CopyFileAtomic(source, destination);
         counter.Copied++;
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+                FileSystemService.DeleteDirectoryTree(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Debug(ex, $" Could not clean temporary backup directory {path}.");
+        }
     }
 
     private sealed class CopyCounter

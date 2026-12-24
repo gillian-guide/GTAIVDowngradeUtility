@@ -80,7 +80,7 @@ public partial class MainWindowViewModel : ObservableObject
     private const string XlivelessTip =
         "This option installs XLivelessAddon, which adds extra fixes and launcher/DRM bypasses.\n\n" +
         "It is shipped as the companion to OpenPreCEPatch and can also be installed on its own in singleplayer without a full downgrade or OpenPreCEPatch. " +
-        "Only available in singleplayer and without GFWL compatibility.";
+        "Only available in singleplayer; it also works alongside GFWL compatibility.";
 
     public MainWindowViewModel()
         : this(new SettingsService(SettingsService.DefaultSettingsPath), new AppSettings())
@@ -194,7 +194,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     public bool FusionFixMinEnabled => _options.IsMultiplayer && _options.IsGfwl && _options.InstallFusionFix;
 
-    public bool XlivelessEnabled => !_options.IsMultiplayer && !_options.IsGfwl;
+    public bool XlivelessEnabled => !_options.IsMultiplayer;
 
     public bool SteamAchievementsEnabled => _options.IsSteamInstall && !_options.IsGfwl;
 

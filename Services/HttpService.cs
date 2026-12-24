@@ -67,19 +67,43 @@ internal static class HttpService
             .ReadAsStreamAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        await using var target = new FileStream(
-            destination, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+        string? destinationDirectory = Path.GetDirectoryName(Path.GetFullPath(destination));
+        if (!string.IsNullOrEmpty(destinationDirectory))
+            Directory.CreateDirectory(destinationDirectory);
 
-        byte[] buffer = new byte[81920];
-        long readTotal = 0;
-        int read;
-        while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        string partialPath = destination + ".partial";
+        try
         {
-            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-            readTotal += read;
+            await using (var target = new FileStream(
+                             partialPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            {
+                byte[] buffer = new byte[81920];
+                long readTotal = 0;
+                int read;
+                while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+                {
+                    await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                    readTotal += read;
 
-            if (total > 0)
-                progress?.Report((int)Math.Clamp(readTotal * 100 / total, 0, 100));
+                    if (total > 0)
+                        progress?.Report((int)Math.Clamp(readTotal * 100 / total, 0, 100));
+                }
+            }
+
+            // Publish the completed file atomically; an interrupted download leaves no partial target.
+            File.Move(partialPath, destination, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(partialPath))
+                    File.Delete(partialPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                NLog.LogManager.GetCurrentClassLogger().Debug(ex, $" Could not remove partial download {partialPath}.");
+            }
         }
 
         progress?.Report(100);

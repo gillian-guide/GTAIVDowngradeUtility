@@ -36,6 +36,9 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(settings.XlivelessAddonVersion, loaded.XlivelessAddonVersion);
         Assert.True(loaded.DebugLogs);
         Assert.False(File.Exists(path + ".tmp"));
+        Assert.DoesNotContain(
+            Directory.EnumerateFiles(Path.GetDirectoryName(path)!),
+            file => file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

@@ -158,10 +158,9 @@ internal sealed class DowngradeService
         string versionFolder = options.Version == GameVersion.Patch1080 ? "1080" : "1070";
         Report($"Installing GTAIV.exe ({DowngradeOptions.VersionLabel(options.Version)})...");
         Logger.Info($" Copying {DowngradeOptions.VersionLabel(options.Version)} GTAIV.exe...");
-        File.Copy(
+        FileSystemService.CopyFileAtomic(
             Path.Combine(_filesRoot, versionFolder, "GTAIV.exe"),
-            Path.Combine(fullGameDirectory, "GTAIV.exe"),
-            overwrite: true);
+            Path.Combine(fullGameDirectory, "GTAIV.exe"));
 
         Report("Copying shared game files...");
         Logger.Info(" Copying shared files...");
@@ -173,9 +172,11 @@ internal sealed class DowngradeService
             Logger.Info(" Copying shared GFWL files...");
             await Task.Run(() =>
             {
-                FileSystemService.CopyFolder(Path.Combine(_filesRoot, "GFWL", "Shared"), fullGameDirectory);
+                FileSystemService.CopyFolderRoutingAsiToPlugins(
+                    Path.Combine(_filesRoot, "GFWL", "Shared"), fullGameDirectory);
                 Logger.Info($" Copying {DowngradeOptions.VersionLabel(options.Version)} GFWL files...");
-                FileSystemService.CopyFolder(Path.Combine(_filesRoot, "GFWL", versionFolder), fullGameDirectory);
+                FileSystemService.CopyFolderRoutingAsiToPlugins(
+                    Path.Combine(_filesRoot, "GFWL", versionFolder), fullGameDirectory);
             }, cancellationToken).ConfigureAwait(false);
         }
 
@@ -194,22 +195,25 @@ internal sealed class DowngradeService
         {
             Report("Installing Steam Achievements mod...");
             Logger.Info(" Copying Steam Achievements mod...");
-            File.Copy(
+            string pluginsDirectory = Path.Combine(fullGameDirectory, "plugins");
+            Directory.CreateDirectory(pluginsDirectory);
+            FileSystemService.CopyFileAtomic(
                 Path.Combine(_filesRoot, "ZolikaPatch", "SteamAchievements.asi"),
-                Path.Combine(fullGameDirectory, "SteamAchievements.asi"),
-                overwrite: true);
+                Path.Combine(pluginsDirectory, "SteamAchievements.asi"));
         }
 
         if (options.InstallZolikaPatch)
         {
             Report("Installing ZolikaPatch...");
             Logger.Info(" Installing ZolikaPatch...");
-            File.Copy(
+            string pluginsDirectory = Path.Combine(fullGameDirectory, "plugins");
+            Directory.CreateDirectory(pluginsDirectory);
+            FileSystemService.CopyFileAtomic(
                 Path.Combine(_filesRoot, "ZolikaPatch", "ZolikaPatch.asi"),
-                Path.Combine(fullGameDirectory, "ZolikaPatch.asi"),
-                overwrite: true);
-            string iniPath = Path.Combine(fullGameDirectory, "ZolikaPatch.ini");
-            File.Copy(Path.Combine(_filesRoot, "ZolikaPatch", "ZolikaPatch.ini"), iniPath, overwrite: true);
+                Path.Combine(pluginsDirectory, "ZolikaPatch.asi"));
+            string iniPath = Path.Combine(pluginsDirectory, "ZolikaPatch.ini");
+            FileSystemService.CopyFileAtomic(
+                Path.Combine(_filesRoot, "ZolikaPatch", "ZolikaPatch.ini"), iniPath);
             bool changed = ZolikaPatchConfigurator.Apply(iniPath, options);
             Logger.Info(changed
                 ? " ZolikaPatch.ini adjusted for the selected options."
@@ -225,33 +229,31 @@ internal sealed class DowngradeService
                 string sourceDirectory = installOpenPreCe
                     ? Path.Combine(_filesRoot, "OpenPreCEPatch")
                     : Path.Combine(_filesRoot, "XLivelessAddonFork");
+                string pluginsDirectory = Path.Combine(fullGameDirectory, "plugins");
+                Directory.CreateDirectory(pluginsDirectory);
 
                 if (installOpenPreCe)
                 {
                     Report("Installing OpenPreCEPatch...");
                     Logger.Info(" Installing OpenPreCEPatch...");
-                    File.Copy(
+                    FileSystemService.CopyFileAtomic(
                         Path.Combine(sourceDirectory, "IV.EFLC.OpenPreCEPatch.asi"),
-                        Path.Combine(fullGameDirectory, "IV.EFLC.OpenPreCEPatch.asi"),
-                        overwrite: true);
-                    File.Copy(
+                        Path.Combine(pluginsDirectory, "IV.EFLC.OpenPreCEPatch.asi"));
+                    FileSystemService.CopyFileAtomic(
                         Path.Combine(sourceDirectory, "IV.EFLC.OpenPreCEPatch.ini"),
-                        Path.Combine(fullGameDirectory, "IV.EFLC.OpenPreCEPatch.ini"),
-                        overwrite: true);
+                        Path.Combine(pluginsDirectory, "IV.EFLC.OpenPreCEPatch.ini"));
                 }
 
                 if (installXLiveless)
                 {
                     Report("Installing XLivelessAddon...");
                     Logger.Info(" Installing XLivelessAddon...");
-                    File.Copy(
+                    FileSystemService.CopyFileAtomic(
                         Path.Combine(sourceDirectory, "XLivelessAddon.asi"),
-                        Path.Combine(fullGameDirectory, "XLivelessAddon.asi"),
-                        overwrite: true);
-                    File.Copy(
+                        Path.Combine(pluginsDirectory, "XLivelessAddon.asi"));
+                    FileSystemService.CopyFileAtomic(
                         Path.Combine(sourceDirectory, "XLivelessAddon.ini"),
-                        Path.Combine(fullGameDirectory, "XLivelessAddon.ini"),
-                        overwrite: true);
+                        Path.Combine(pluginsDirectory, "XLivelessAddon.ini"));
                 }
             }
         }
@@ -278,7 +280,8 @@ internal sealed class DowngradeService
             Report("Installing ZMenu...");
             Logger.Info(" Copying ZMenu...");
             // ZMenu bundles an old ASI loader; never let it overwrite the loader installed above.
-            await Task.Run(() => FileSystemService.CopyFolder(
+            // Its ASI plugins are routed into plugins\; assets and data keep their archive layout.
+            await Task.Run(() => FileSystemService.CopyFolderRoutingAsiToPlugins(
                 Path.Combine(_filesRoot, "ZMenu"),
                 fullGameDirectory,
                 excludedTopLevelFiles: ["dinput8.dll", "xlive.dll"]),
@@ -524,7 +527,7 @@ internal sealed class DowngradeService
 
         string pluginsFolder = Path.Combine(gameDirectory, "plugins");
         if (Directory.Exists(pluginsFolder))
-            Directory.Delete(pluginsFolder, recursive: true);
+            FileSystemService.DeleteDirectoryTree(pluginsFolder);
 
         foreach (string fileName in RemovedExecutableFiles)
         {
@@ -541,7 +544,7 @@ internal sealed class DowngradeService
             throw new FileNotFoundException("Ultimate ASI Loader is missing from the local cache.", sourceDll);
 
         // GFWL requires the loader to be named dinput8.dll so it does not look like xlive.dll;
-        // non-GFWL setups (including XLivelessAddon) use xlive.dll.
+        // non-GFWL setups use xlive.dll (the name xliveless-style setups expect).
         string targetName = options.IsGfwl ? "dinput8.dll" : "xlive.dll";
         string oppositeName = options.IsGfwl ? "xlive.dll" : "dinput8.dll";
 
@@ -552,7 +555,7 @@ internal sealed class DowngradeService
             File.Delete(oppositePath);
         }
 
-        File.Copy(sourceDll, Path.Combine(gameDirectory, targetName), overwrite: true);
+        FileSystemService.CopyFileAtomic(sourceDll, Path.Combine(gameDirectory, targetName));
         Logger.Info($" Ultimate ASI Loader installed as {targetName}.");
 
         string dsound = Path.Combine(gameDirectory, "dsound.dll");
@@ -571,11 +574,24 @@ internal sealed class DowngradeService
         if (!Directory.Exists(sourceRoot))
             throw new DirectoryNotFoundException($"Shared game files folder not found: {sourceRoot}");
 
-        CopySharedRecursive(sourceRoot, gameDirectory, isRoot: true);
+        CopySharedRecursive(
+            sourceRoot,
+            gameDirectory,
+            Path.Combine(gameDirectory, "plugins"),
+            relativeDirectory: string.Empty,
+            isRoot: true);
     }
 
-    private static void CopySharedRecursive(string sourceDirectory, string destinationDirectory, bool isRoot)
+    private static void CopySharedRecursive(
+        string sourceDirectory,
+        string gameDirectory,
+        string pluginsDirectory,
+        string relativeDirectory,
+        bool isRoot)
     {
+        string destinationDirectory = relativeDirectory.Length == 0
+            ? gameDirectory
+            : Path.Combine(gameDirectory, relativeDirectory);
         Directory.CreateDirectory(destinationDirectory);
 
         foreach (string file in Directory.EnumerateFiles(sourceDirectory))
@@ -589,14 +605,27 @@ internal sealed class DowngradeService
                 continue;
             }
 
-            File.Copy(file, Path.Combine(destinationDirectory, fileName), overwrite: true);
+            if (fileName.EndsWith(".asi", StringComparison.OrdinalIgnoreCase))
+            {
+                string pluginDestinationDirectory = relativeDirectory.Length == 0
+                    ? pluginsDirectory
+                    : Path.Combine(pluginsDirectory, relativeDirectory);
+                Directory.CreateDirectory(pluginDestinationDirectory);
+                FileSystemService.CopyFileAtomic(file, Path.Combine(pluginDestinationDirectory, fileName));
+            }
+            else
+            {
+                FileSystemService.CopyFileAtomic(file, Path.Combine(destinationDirectory, fileName));
+            }
         }
 
         foreach (string subDirectory in Directory.EnumerateDirectories(sourceDirectory))
         {
             CopySharedRecursive(
                 subDirectory,
-                Path.Combine(destinationDirectory, Path.GetFileName(subDirectory)),
+                gameDirectory,
+                pluginsDirectory,
+                Path.Combine(relativeDirectory, Path.GetFileName(subDirectory)),
                 isRoot: false);
         }
     }

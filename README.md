@@ -16,7 +16,7 @@ base mods. Built with .NET 10 and Avalonia 12 using MVVM.
 - Singleplayer installs OpenPreCEPatch together with its XLivelessAddon companion (instead of the older
   ZolikaPatch). Multiplayer configurations keep using ZolikaPatch.
 - XLivelessAddon can be installed on its own in singleplayer (uncheck `OpenPreCEPatch` in advanced mode) -
-  no full downgrade is required. It is singleplayer-only and disabled when GFWL compatibility is on.
+  no full downgrade is required. It is singleplayer-only and also works alongside GFWL compatibility.
 - Separated options for singleplayer and multiplayer-oriented downgrading.
 - Installing the base essential mods (FusionFix / FusionFix-GFWL / FusionFix-GFWLMin / Shader Fixes,
   ZMenu, XLivelessAddon, Steam Achievements where supported).
@@ -30,6 +30,13 @@ base mods. Built with .NET 10 and Avalonia 12 using MVVM.
   window is launched, and a failing patch aborts the downgrade instead of silently continuing.
 - All downloads are resolved from GitHub releases **by asset name** (never array index) and downloaded to the
   local `Files` cache before any game file is modified.
+- All `.asi` mod plugins (OpenPreCEPatch, XLivelessAddon, ZolikaPatch, Steam Achievements, GFWL protection
+  disabler, ZMenu) are installed into `plugins\`, with their paired INIs next to them. Non-ASI mod assets
+  and the ASI loader DLL stay in the game root as required.
+- File operations are safe and clean: downloads, INI edits and settings writes publish through temporary
+  files; mod caches and backups are extracted/built in staging folders and swapped in with rollback;
+  ZIP entries are validated against path traversal; temporary/stale artifacts are cleaned up; recursive
+  deletes do not follow junctions/symlinks; the legacy radio installer removes its batch/patcher files.
 
 ## Features that require downloading
 Downloads are one-time only (unless an update is detected for Ultimate ASI Loader, OpenPreCEPatch,

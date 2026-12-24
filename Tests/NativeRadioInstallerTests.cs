@@ -77,7 +77,8 @@ public sealed class NativeRadioInstallerTests : IDisposable
         Assert.Equal("move me", File.ReadAllText(Path.Combine(gameDir, "sub", "moved.txt")));
         Assert.True(Directory.Exists(Path.Combine(gameDir, "newdir")));
         Assert.True(Directory.Exists(Path.Combine(gameDir, "pc")));
-        Assert.True(File.Exists(Path.Combine(gameDir, "install.bat")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "install.bat")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "jptch.exe")));
     }
 
     [Fact]
