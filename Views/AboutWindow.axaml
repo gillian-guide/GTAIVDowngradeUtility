@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GTAIVDowngradeUtilityWPF.ViewModels"
+        x:Class="GTAIVDowngradeUtilityWPF.Views.AboutWindow"
+        x:DataType="vm:MainWindowViewModel"
+        x:CompileBindings="True"
+        Title="Information"
+        Icon="/Assets/ivlogo.ico"
+        Width="520"
+        Height="230"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <Grid Margin="16" RowDefinitions="*,Auto">
+    <ScrollViewer Grid.Row="0">
+      <SelectableTextBlock Text="{Binding AboutText}"
+                           TextWrapping="Wrap"
+                           FontSize="12"/>
+    </ScrollViewer>
+
+    <Button Grid.Row="1"
+            Content="OK"
+            HorizontalAlignment="Right"
+            MinWidth="90"
+            Margin="0,12,0,0"
+            IsDefault="True"
+            Click="OnCloseClick"/>
+  </Grid>
+</Window>

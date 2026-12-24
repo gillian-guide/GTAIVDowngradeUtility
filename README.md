@@ -1,18 +1,11 @@
 # Gillian's GTA IV Downgrade Utility
-Semi-automatically downgrades your GTA IV installation to 1.0.8.0 or 1.0.7.0.
 
-## Singleplayer options
-![image](https://github.com/user-attachments/assets/abf60cc3-0896-4fd1-aaad-1825b04a520f)
-![image](https://github.com/user-attachments/assets/b8de14a8-f780-4a92-8481-20d5f89b2fb5)
-
-## Multiplayer options
-![image](https://github.com/user-attachments/assets/df47f057-bba5-4b6c-8e63-9864eaa4246b)
-![image](https://github.com/user-attachments/assets/c8da88b2-369b-4fd0-818f-8009db093efb)
-
+Semi-automatically downgrades your GTA IV installation to 1.0.8.0 or 1.0.7.0 and installs the selected
+base mods. Built with .NET 10 and Avalonia 12 using MVVM.
 
 ## Usage
-- Launch the tool.
-- Select your game folder, the one that includes `GTAIV.exe`.
+- Launch the tool. If `GTAIV.exe` is in the same folder as the utility, that folder is selected automatically.
+  Otherwise select your game folder, the one that includes `GTAIV.exe`.
 - If you plan to downgrade for singleplayer usage, stay on the same page. Otherwise, press `Switch to multiplayer`.
 - Toggle things if your heart desires so. Default options are fine, usually. Don't use advanced mode unless you really need to.
 - Press `Downgrade` and read the pop-out prompts if any appear.
@@ -20,24 +13,77 @@ Semi-automatically downgrades your GTA IV installation to 1.0.8.0 or 1.0.7.0.
 
 ## Features
 - Downgrading the game to 1.0.8.0 or 1.0.7.0 - quickly or fully.
+- Singleplayer installs OpenPreCEPatch together with its XLivelessAddon companion (instead of the older
+  ZolikaPatch). Multiplayer configurations keep using ZolikaPatch.
+- XLivelessAddon can be installed on its own in singleplayer (uncheck `OpenPreCEPatch` in advanced mode) -
+  no full downgrade is required. It is singleplayer-only and disabled when GFWL compatibility is on.
 - Separated options for singleplayer and multiplayer-oriented downgrading.
-- Installing the base essential mods.
+- Installing the base essential mods (FusionFix / FusionFix-GFWL / FusionFix-GFWLMin / Shader Fixes,
+  ZMenu, XLivelessAddon, Steam Achievements where supported).
 - Automatically backing up the files that could be potentially replaced.
 - Cleaning up the game folder from potentially incompatible files before downgrading (they can be found in the backup).
-- Taking the selected toggles in account to automatically adjust logic (aka, the tool *shouldn't* let you do incompatible selections)
+- Taking the selected toggles into account to automatically adjust logic (the tool *shouldn't* let you make
+  incompatible selections).
+- Radio downgrade with FusionFix detects the restored radio case-insensitively (works on Linux/Proton file systems).
+- The legacy radio downgrader (`Files\RadioDowngrade`) is applied directly by the tool: `install.bat` is parsed
+  and its `jptch`, `rename`, `del`, `copy`, `move` and `md` commands are executed hidden and awaited. No batch
+  window is launched, and a failing patch aborts the downgrade instead of silently continuing.
+- All downloads are resolved from GitHub releases **by asset name** (never array index) and downloaded to the
+  local `Files` cache before any game file is modified.
 
 ## Features that require downloading
-Downloads are a one-time only (unless an update is detected for UAL or FF)
+Downloads are one-time only (unless an update is detected for Ultimate ASI Loader, OpenPreCEPatch,
+XLivelessAddon or FusionFix).
 - Full downgrade
 - Downgrade radio
-- Any of the mods
+- Any of the mods (OpenPreCEPatch/XLivelessAddon, FusionFix, UAL, ZMenu, Shader Fixes, redistributables)
+- Base downgrade assets: if running from a source checkout without the `Files` pack, the tool fetches
+  `BaseAssets.zip` from `GTAIVFullDowngradeAssets` automatically. If that is impossible it shows an error
+  listing exactly which files are missing instead of crashing.
+
+## Troubleshooting / notes
+- **Antivirus warnings**: reports about `ZolikaPatch` being flagged are false positives from the bundled
+  third-party mod, not the utility itself. The utility does not alter third-party binaries to evade heuristics.
+- **FusionFix layout**: FusionFix archives are installed with their original layout (`plugins/`, `update/` and
+  bundled files like `d3d9.dll`/`vulkan.dll`). Older flattened caches from the previous WPF build are refreshed
+  automatically.
+- **Steam Deck / Proton rendering or crash issues**: if you experience graphics regressions with a specific
+  FusionFix/Proton combination, update FusionFix to the latest stable release and check the log. Upstream
+  Steam Deck rendering behaviour could not be verified in this repository; report it with your log file.
+- **Radio on Linux/Proton**: radio restoration is detected ignoring file-name casing.
+- Logs are written to `GTAIVDowngradeUtilityLog.txt` next to the executable. Put a file called `DEBUG` next to
+  the executable (or set `debugLogs` in the settings JSON) for debug-level logging.
+- Settings are stored as JSON in `%LOCALAPPDATA%\GTAIVDowngradeUtilityWPF\settings.json`. Existing settings from
+  the old `App.config` are imported once automatically.
+
+## Build
+```
+dotnet build GTAIVDowngradeUtilityWPF.csproj -c Debug
+dotnet test Tests\GTAIVDowngradeUtilityWPF.Tests.csproj -c Debug
+dotnet format GTAIVDowngradeUtilityWPF.sln --verify-no-changes
+dotnet publish GTAIVDowngradeUtilityWPF.csproj -c Release -r win-x64 --self-contained true ^
+  -p:PublishSingleFile=true -p:PublishTrimmed=true -p:TrimMode=link ^
+  -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+```
 
 ## Contribution
-Contribution is highly welcome. I'm poorly experienced with C#, so the current code is extremely clunky and works out of prayers. There's also far too many checks that I have no desire to optimize.
+Contribution is highly welcome. Option compatibility rules live in `Models/DowngradeOptionRules.cs`, network
+packages in `Services/PackageService.cs` / `Services/RemoteAssetCatalog.cs`, and downgrade orchestration in
+`Services/DowngradeService.cs`. Run the tests and formatting check before submitting changes.
 
 ## Attribution
-Following NuGet packages were used to create this app:
+Following packages were used to create this app:
 
-- [Microsoft-WindowsAPICodePack-Shell](https://github.com/contre/Windows-API-Code-Pack-1.1) by rpastric, contre, dahall - allows to create a Choose File dialogue box.
-- [RedistributableChecker](https://github.com/bitbeans/RedistributableChecker) by bitbeans - saves some effort checking for installed VC++ redist.
-- And Microsoft's official packages such as [System.Management](https://www.nuget.org/packages/System.Management/) for convenience and functional code.
+- [Avalonia UI](https://docs.avaloniaui.net)
+- [CommunityToolkit.Mvvm](https://www.nuget.org/packages/CommunityToolkit.Mvvm)
+- [MessageBox.Avalonia](https://www.nuget.org/packages/MessageBox.Avalonia)
+- [NLog](https://www.nuget.org/packages/NLog)
+- [RedistributableChecker](https://github.com/bitbeans/RedistributableChecker) by bitbeans - checks for the installed VC++ redist.
+- [xUnit](https://xunit.net) for the test suite.
+
+Mods downloaded by the utility are credited to their respective authors:
+[IV.EFLC.OpenPreCEPatch](https://github.com/gillian-guide/IV.EFLC.OpenPreCEPatch),
+[XLivelessAddon](https://github.com/gillian-guide/XLivelessAddon),
+[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader),
+[GTAIV.EFLC.FusionFix](https://github.com/ThirteenAG/GTAIV.EFLC.FusionFix) and the
+[GFWL patches](https://github.com/gillian-guide/GTAIV.EFLC.FusionFix-GFWL).

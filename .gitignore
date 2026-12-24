@@ -361,3 +361,20 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local build/publish output
+/publish/
+
+# AI/agent tooling and scratch files
+.agents/
+.scratch/
+.claude/
+.cursor/
+.codex/
+.continue/
+.aider*
+AGENTS.md
+CLAUDE.md
+
+# Runtime settings/caches
+GTAIVDowngradeUtilityWPFLog.txt
+GTAIVDowngradeUtilityLog.txt

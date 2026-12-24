@@ -1,0 +1,201 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GTAIVDowngradeUtilityWPF.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="420"
+        x:Class="GTAIVDowngradeUtilityWPF.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        x:CompileBindings="True"
+        Title="Gillian's GTA IV Downgrade Utility"
+        Icon="/Assets/ivlogo.ico"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterScreen"
+        CanResize="False"
+        TransparencyLevelHint="Mica, AcrylicBlur"
+        Background="Transparent">
+
+  <!-- This is only needed for the previewer/designer. -->
+  <Design.DataContext>
+    <vm:MainWindowViewModel/>
+  </Design.DataContext>
+
+  <StackPanel Margin="8" Spacing="4">
+    <TextBlock FontSize="28"
+               TextWrapping="Wrap"
+               HorizontalAlignment="Center"
+               Text="Gillian's GTA IV Downgrade Utility"/>
+
+    <TextBlock Text="{Binding DirectoryLabelText}"
+               FontWeight="{Binding DirectoryLabelFontWeight}"
+               TextDecorations="{Binding DirectoryLabelDecorations}"
+               HorizontalAlignment="Left"
+               Margin="0,5,0,0"
+               TextWrapping="Wrap"/>
+
+    <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+      <TextBox Grid.Column="0"
+               Text="{Binding GameDirectoryPath}"
+               Width="354"
+               IsReadOnly="True"
+               IsEnabled="False"
+               Height="26"/>
+      <Button Grid.Column="1"
+              Content="Open..."
+              Command="{Binding SelectDirectoryCommand}"
+              IsEnabled="{Binding IsDirectoryButtonEnabled}"
+              Margin="5,0,0,0"
+              Width="70"
+              Height="26"/>
+    </Grid>
+
+    <TextBlock Text="Keep the options at default values unless you know what you're doing."
+               IsVisible="{Binding AdvancedMode}"
+               FontSize="12"
+               TextWrapping="Wrap"
+               HorizontalAlignment="Center"
+               TextDecorations="Underline"/>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+      <CheckBox Content="Advanced Mode" IsChecked="{Binding AdvancedMode}"/>
+      <CheckBox Content="Tips" IsChecked="{Binding TipsEnabled}"/>
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal"
+                HorizontalAlignment="Center"
+                Spacing="5"
+                IsVisible="{Binding AdvancedMode}"
+                IsEnabled="{Binding IsOptionsEnabled}">
+      <RadioButton GroupName="Version"
+                   Content="1.0.7.0"
+                   IsChecked="{Binding IsVersion1070}"/>
+      <RadioButton GroupName="Version"
+                   Content="1.0.8.0"
+                   IsChecked="{Binding IsVersion1080}"/>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="Auto,Auto"
+          HorizontalAlignment="Center"
+          Margin="0,5,0,0"
+          IsEnabled="{Binding IsOptionsEnabled}">
+      <StackPanel Grid.Column="0">
+        <TextBlock FontSize="12" FontWeight="Bold" Text="Downgrade options:"/>
+        <CheckBox Content="Full downgrade"
+                  IsVisible="{Binding AdvancedMode}"
+                  IsChecked="{Binding FullDowngrade}"
+                  Margin="0,5,0,0"/>
+        <CheckBox Content="Downgrade radio"
+                  IsVisible="{Binding AdvancedMode}"
+                  IsChecked="{Binding DowngradeRadio}"
+                  Margin="0,5,0,0"/>
+        <CheckBox Content="Make GFWL-compatible"
+                  IsVisible="{Binding IsSingleplayer}"
+                  IsChecked="{Binding MakeGfwlCompatible}"
+                  Margin="0,5,0,0"/>
+        <RadioButton GroupName="MultiplayerTarget"
+                     Content="GFWL"
+                     IsVisible="{Binding IsMultiplayer}"
+                     IsChecked="{Binding IsTargetGfwl}"
+                     Margin="0,5,0,0"/>
+        <RadioButton GroupName="MultiplayerTarget"
+                     Content="GTAC"
+                     IsVisible="{Binding IsMultiplayer}"
+                     IsChecked="{Binding IsTargetGtac}"
+                     Margin="0,5,0,0"/>
+        <RadioButton GroupName="MultiplayerTarget"
+                     Content="Both"
+                     IsVisible="{Binding IsMultiplayer}"
+                     IsChecked="{Binding IsTargetBoth}"
+                     Margin="0,5,0,0"/>
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" Margin="30,0,0,0">
+        <TextBlock FontSize="12" FontWeight="Bold" Text="Mods:"/>
+        <CheckBox Content="Steam Achievements"
+                  IsVisible="{Binding AdvancedMode}"
+                  IsChecked="{Binding SteamAchievementsSelected}"
+                  IsEnabled="{Binding SteamAchievementsEnabled}"
+                  Margin="0,5,0,0"/>
+        <CheckBox Content="XLivelessAddon"
+                  IsVisible="{Binding ShowXLivelessOption}"
+                  IsChecked="{Binding XLivelessSelected}"
+                  IsEnabled="{Binding XlivelessEnabled}"
+                  Margin="0,5,0,0"/>
+        <CheckBox Content="{Binding PatchLabel}"
+                  IsVisible="{Binding AdvancedMode}"
+                  IsChecked="{Binding PatchSelected}"
+                  IsEnabled="{Binding PatchEnabled}"
+                  Margin="0,5,0,0"/>
+        <CheckBox Content="{Binding FusionFixLabel}"
+                  IsChecked="{Binding FusionFixSelected}"
+                  Margin="0,5,0,0"/>
+        <CheckBox Content="FusionFix-Min"
+                  IsVisible="{Binding IsMultiplayer}"
+                  IsChecked="{Binding FusionFixMinSelected}"
+                  IsEnabled="{Binding FusionFixMinEnabled}"
+                  Margin="0,5,0,0"/>
+        <CheckBox Content="ZMenu"
+                  IsChecked="{Binding ZMenuSelected}"
+                  Margin="0,5,0,0"/>
+      </StackPanel>
+    </Grid>
+
+    <Button Content="{Binding DowngradeButtonText}"
+            Command="{Binding DowngradeCommand}"
+            IsEnabled="{Binding IsOptionsEnabled}"
+            HorizontalAlignment="Center"
+            Width="220"
+            Height="28"
+            Margin="0,5,0,0"
+            FontWeight="Bold"/>
+
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="0,5,0,0">
+      <Button Grid.Column="0"
+              Content="{Binding ModeSwitchButtonText}"
+              Command="{Binding SwitchModeCommand}"
+              IsEnabled="{Binding CanSwitchMode}"
+              HorizontalAlignment="Left"
+              Width="140"
+              Height="24"/>
+
+      <HyperlinkButton Grid.Column="1"
+                       Content="Visit my Guide"
+                       Command="{Binding OpenHyperlinkCommand}"
+                       CommandParameter="https://gillian-guide.github.io/"
+                       Padding="0"
+                       Margin="5,0,0,0"
+                       FontSize="12"
+                       VerticalAlignment="Bottom"/>
+
+      <HyperlinkButton Grid.Column="2"
+                       Content="RevIVal Discord"
+                       Command="{Binding OpenHyperlinkCommand}"
+                       CommandParameter="https://discord.gg/gtrf"
+                       IsVisible="{Binding IsMultiplayer}"
+                       Padding="0"
+                       Margin="5,0,0,0"
+                       FontSize="12"
+                       VerticalAlignment="Bottom"/>
+
+      <HyperlinkButton Grid.Column="3"
+                       Content="GTAC Discord"
+                       Command="{Binding OpenHyperlinkCommand}"
+                       CommandParameter="https://discord.gg/pASVDP4w48"
+                       IsVisible="{Binding IsGtac}"
+                       Padding="0"
+                       Margin="5,0,0,0"
+                       FontSize="12"
+                       VerticalAlignment="Bottom"/>
+
+      <Button Grid.Column="4"
+              Command="{Binding AboutCommand}"
+              Width="22"
+              Height="22"
+              Padding="0"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Bottom">
+        <Image Source="avares://GTAIVDowngradeUtilityWPF/Assets/about.png" Width="16" Height="16"/>
+      </Button>
+    </Grid>
+  </StackPanel>
+</Window>
