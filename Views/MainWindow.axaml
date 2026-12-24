@@ -1,9 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GTAIVDowngradeUtilityWPF.ViewModels"
+        xmlns:controls="using:GTAIVDowngradeUtilityWPF.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="420"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="460"
         x:Class="GTAIVDowngradeUtilityWPF.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         x:CompileBindings="True"
@@ -20,9 +21,10 @@
     <vm:MainWindowViewModel/>
   </Design.DataContext>
 
-  <StackPanel Margin="8" Spacing="4">
+  <StackPanel Margin="10" Spacing="4">
     <TextBlock FontSize="28"
                TextWrapping="Wrap"
+               TextAlignment="Center"
                HorizontalAlignment="Center"
                Text="Gillian's GTA IV Downgrade Utility"/>
 
@@ -36,17 +38,18 @@
     <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
       <TextBox Grid.Column="0"
                Text="{Binding GameDirectoryPath}"
-               Width="354"
+               MinWidth="354"
                IsReadOnly="True"
                IsEnabled="False"
-               Height="26"/>
+               MinHeight="26"/>
       <Button Grid.Column="1"
               Content="Open..."
               Command="{Binding SelectDirectoryCommand}"
               IsEnabled="{Binding IsDirectoryButtonEnabled}"
               Margin="5,0,0,0"
-              Width="70"
-              Height="26"/>
+              MinWidth="70"
+              MinHeight="26"
+              Padding="10,2"/>
     </Grid>
 
     <TextBlock Text="Keep the options at default values unless you know what you're doing."
@@ -57,8 +60,13 @@
                TextDecorations="Underline"/>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
-      <CheckBox Content="Advanced Mode" IsChecked="{Binding AdvancedMode}"/>
-      <CheckBox Content="Tips" IsChecked="{Binding TipsEnabled}"/>
+      <CheckBox Content="Advanced Mode"
+                IsChecked="{Binding AdvancedMode}"
+                ToolTip.ShowOnDisabled="True">
+        <ToolTip.Tip>
+          <controls:TipContent Description="{Binding AdvancedTipDescription}"/>
+        </ToolTip.Tip>
+      </CheckBox>
     </StackPanel>
 
     <StackPanel Orientation="Horizontal"
@@ -68,10 +76,20 @@
                 IsEnabled="{Binding IsOptionsEnabled}">
       <RadioButton GroupName="Version"
                    Content="1.0.7.0"
-                   IsChecked="{Binding IsVersion1070}"/>
+                   IsChecked="{Binding IsVersion1070}"
+                   ToolTip.ShowOnDisabled="True">
+        <ToolTip.Tip>
+          <controls:TipContent Description="{Binding VersionTipDescription}"/>
+        </ToolTip.Tip>
+      </RadioButton>
       <RadioButton GroupName="Version"
                    Content="1.0.8.0"
-                   IsChecked="{Binding IsVersion1080}"/>
+                   IsChecked="{Binding IsVersion1080}"
+                   ToolTip.ShowOnDisabled="True">
+        <ToolTip.Tip>
+          <controls:TipContent Description="{Binding VersionTipDescription}"/>
+        </ToolTip.Tip>
+      </RadioButton>
     </StackPanel>
 
     <Grid ColumnDefinitions="Auto,Auto"
@@ -83,30 +101,60 @@
         <CheckBox Content="Full downgrade"
                   IsVisible="{Binding AdvancedMode}"
                   IsChecked="{Binding FullDowngrade}"
-                  Margin="0,5,0,0"/>
+                  Margin="0,5,0,0"
+                  ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding FullDowngradeTipDescription}"/>
+          </ToolTip.Tip>
+        </CheckBox>
         <CheckBox Content="Downgrade radio"
                   IsVisible="{Binding AdvancedMode}"
                   IsChecked="{Binding DowngradeRadio}"
-                  Margin="0,5,0,0"/>
+                  Margin="0,5,0,0"
+                  ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding RadioTipDescription}"/>
+          </ToolTip.Tip>
+        </CheckBox>
         <CheckBox Content="Make GFWL-compatible"
                   IsVisible="{Binding IsSingleplayer}"
                   IsChecked="{Binding MakeGfwlCompatible}"
-                  Margin="0,5,0,0"/>
+                  Margin="0,5,0,0"
+                  ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding GfwlSingleplayerTipDescription}"/>
+          </ToolTip.Tip>
+        </CheckBox>
         <RadioButton GroupName="MultiplayerTarget"
                      Content="GFWL"
                      IsVisible="{Binding IsMultiplayer}"
                      IsChecked="{Binding IsTargetGfwl}"
-                     Margin="0,5,0,0"/>
+                     Margin="0,5,0,0"
+                     ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding GfwlMultiplayerTipDescription}"/>
+          </ToolTip.Tip>
+        </RadioButton>
         <RadioButton GroupName="MultiplayerTarget"
                      Content="GTAC"
                      IsVisible="{Binding IsMultiplayer}"
                      IsChecked="{Binding IsTargetGtac}"
-                     Margin="0,5,0,0"/>
+                     Margin="0,5,0,0"
+                     ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding GtacTipDescription}"/>
+          </ToolTip.Tip>
+        </RadioButton>
         <RadioButton GroupName="MultiplayerTarget"
                      Content="Both"
                      IsVisible="{Binding IsMultiplayer}"
                      IsChecked="{Binding IsTargetBoth}"
-                     Margin="0,5,0,0"/>
+                     Margin="0,5,0,0"
+                     ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding BothTipDescription}"/>
+          </ToolTip.Tip>
+        </RadioButton>
       </StackPanel>
 
       <StackPanel Grid.Column="1" Margin="30,0,0,0">
@@ -115,23 +163,49 @@
                   IsVisible="{Binding ShowXLivelessOption}"
                   IsChecked="{Binding XLivelessSelected}"
                   IsEnabled="{Binding XlivelessEnabled}"
-                  Margin="0,5,0,0"/>
+                  Margin="0,5,0,0"
+                  ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding XlivelessTipDescription}"/>
+          </ToolTip.Tip>
+        </CheckBox>
         <CheckBox Content="{Binding PatchLabel}"
                   IsVisible="{Binding AdvancedMode}"
                   IsChecked="{Binding PatchSelected}"
                   IsEnabled="{Binding PatchEnabled}"
-                  Margin="0,5,0,0"/>
-        <CheckBox Content="{Binding FusionFixLabel}"
-                  IsChecked="{Binding FusionFixSelected}"
-                  Margin="0,5,0,0"/>
-        <CheckBox Content="FusionFix-GFWLMin (outdated)"
-                  IsVisible="{Binding IsMultiplayer}"
-                  IsChecked="{Binding FusionFixMinSelected}"
-                  IsEnabled="{Binding FusionFixMinEnabled}"
-                  Margin="0,5,0,0"/>
+                  Margin="0,5,0,0"
+                  ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding PatchTipDescription}"/>
+          </ToolTip.Tip>
+        </CheckBox>
+        <RadioButton GroupName="FusionFixChoice"
+                     Content="{Binding FusionFixLabel}"
+                     IsChecked="{Binding FusionFixSelected}"
+                     Margin="0,5,0,0"
+                     ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding FusionFixTipDescription}"/>
+          </ToolTip.Tip>
+        </RadioButton>
+        <RadioButton GroupName="FusionFixChoice"
+                     Content="FusionFix-GFWLMin (outdated)"
+                     IsVisible="{Binding IsMultiplayer}"
+                     IsChecked="{Binding FusionFixMinSelected}"
+                     Margin="0,5,0,0"
+                     ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding FusionFixMinTipDescription}"/>
+          </ToolTip.Tip>
+        </RadioButton>
         <CheckBox Content="ZMenu"
                   IsChecked="{Binding ZMenuSelected}"
-                  Margin="0,5,0,0"/>
+                  Margin="0,5,0,0"
+                  ToolTip.ShowOnDisabled="True">
+          <ToolTip.Tip>
+            <controls:TipContent Description="{Binding ZMenuTipDescription}"/>
+          </ToolTip.Tip>
+        </CheckBox>
       </StackPanel>
     </Grid>
 
@@ -139,8 +213,10 @@
             Command="{Binding DowngradeCommand}"
             IsEnabled="{Binding IsOptionsEnabled}"
             HorizontalAlignment="Center"
-            Width="220"
-            Height="28"
+            HorizontalContentAlignment="Center"
+            MinWidth="220"
+            MinHeight="28"
+            Padding="16,4"
             Margin="0,5,0,0"
             FontWeight="Bold"/>
 
@@ -151,8 +227,8 @@
               IsEnabled="{Binding CanSwitchMode}"
               HorizontalAlignment="Left"
               MinWidth="140"
-              Padding="12,4"
-              Height="28"/>
+              MinHeight="28"
+              Padding="12,4"/>
 
       <HyperlinkButton Grid.Column="1"
                        Content="Visit my Guide"

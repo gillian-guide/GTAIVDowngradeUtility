@@ -25,59 +25,86 @@ public partial class MainWindowViewModel : ObservableObject
 
     private DowngradeOptions _options = new();
     private bool _syncing;
-    private bool _tipOpen;
 
-    private const string VersionTip =
+    private readonly string _versionTip =
         "1.0.8.0 is generally a better patch, as it fixes a few bugs, including VRAM detection and a few 60 FPS issues.\n\n" +
         "You may want to prefer 1.0.7.0 if your specific mods (LCPDFR, ScriptHookDotNet mods) don't support 1.0.8.0, " +
         "but generally it's recommended to keep it at 1.0.8.0.";
 
-    private const string AdvancedTip =
+    private readonly string _advancedTip =
         "Advanced Mode enables all toggles. They're hidden by default as the defaults for these options are fine for majority.\n\n" +
-        "Don't touch these toggles if you have no idea what you're doing and read the tips.";
+        "Don't touch these toggles if you have no idea what you're doing; hover over an option to read its tooltip.";
 
-    private const string FullDowngradeTip =
+    private readonly string _fullDowngradeTip =
         "This option will download and unpack extra files to match the old version files (almost) entirely.\n\n" +
         "The reason I don't do that from the start is to save space, and because it's really unnecessary to have the whole thing.";
 
-    private const string OpenPreCeTip =
+    private readonly string _openPreCeTip =
         "OpenPreCEPatch is the open-source successor to ZolikaPatch and is installed for singleplayer together with its XLivelessAddon companion.\n\n" +
         "Uncheck it if you want to install XLivelessAddon on its own. ZolikaPatch is still used for multiplayer configurations.";
 
-    private const string RadioTip =
+    private readonly string _radioTip =
         "This option will prompt you to downgrade your radio later depending on your current options. It is not necessary to do, however.";
 
-    private const string FusionFixTip =
+    private readonly string _fusionFixTip =
         "This option installs official FusionFix (plus the GFWL Patch extracted on top for GFWL multiplayer targets) and/or Shader Fixes when downgrading for GTA Connected.\n\n" +
         "Generally not necessary, but it provides a lot of improvements&fixes to the shaders and visuals.";
 
-    private const string FusionFixMinTip =
+    private readonly string _fusionFixMinTip =
         "FusionFix-GFWLMin is an outdated full fork, offered only as an optional fallback and not recommended.\n\n" +
         "By default GFWL multiplayer uses official FusionFix with the current GFWL Patch extracted on top. Only enable this if you specifically need the old GFWLMin build.";
 
-    private const string ZMenuTip =
+    private readonly string _zMenuTip =
         "This option installs ZMenu, a trainer commonly used in Multiplayer.";
 
-    private const string GfwlSingleplayerTip =
+    private readonly string _gfwlSingleplayerTip =
         "This option will attempt to ensure GFWL compatibility by installing the GFWL redists and ensuring there is no xlive.dll in the folder.\n\n" +
         "This tool does not guarantee 100% compatibility, however. Also it's highly recommended to keep a patch (OpenPreCEPatch/XLivelessAddon) installed if enabling this.";
 
-    private const string GfwlMultiplayerTip =
+    private readonly string _gfwlMultiplayerTip =
         "This option will attempt to ensure GFWL compatibility by installing the GFWL redists and ensuring there is no xlive.dll in the folder.\n\n" +
         "This tool does not guarantee 100% compatibility, however.";
 
-    private const string GtacTip =
+    private readonly string _gtacTip =
         "This option will attempt to ensure GTAC compatibility, but not GFWL.";
 
-    private const string BothTip =
+    private readonly string _bothTip =
         "This option will attempt to ensure simultaneous GFWL and GTAC compatibility.\n\n" +
         "Note that this will sacrifice stability in both GFWL and GTAC and slightly make graphics in GTAC worse. " +
         "Make two separate installs for maximized stability.";
 
-    private const string XlivelessTip =
+    private readonly string _xlivelessTip =
         "This option installs XLivelessAddon, which adds extra fixes and launcher/DRM bypasses.\n\n" +
         "It is shipped as the companion to OpenPreCEPatch and can also be installed on its own in singleplayer without a full downgrade or OpenPreCEPatch. " +
         "Only available in singleplayer; it also works alongside GFWL compatibility.";
+
+    public string VersionTipDescription => _versionTip;
+
+    public string AdvancedTipDescription => _advancedTip;
+
+    public string FullDowngradeTipDescription => _fullDowngradeTip;
+
+    public string RadioTipDescription => _radioTip;
+
+    public string FusionFixTipDescription => _fusionFixTip;
+
+    public string FusionFixMinTipDescription => _fusionFixMinTip;
+
+    public string ZMenuTipDescription => _zMenuTip;
+
+    public string GfwlSingleplayerTipDescription => _gfwlSingleplayerTip;
+
+    public string GfwlMultiplayerTipDescription => _gfwlMultiplayerTip;
+
+    public string GtacTipDescription => _gtacTip;
+
+    public string BothTipDescription => _bothTip;
+
+    public string XlivelessTipDescription => _xlivelessTip;
+
+    public string PatchTipDescription => _options.IsMultiplayer
+        ? "ZolikaPatch is installed for multiplayer configurations."
+        : _openPreCeTip;
 
     public MainWindowViewModel()
         : this(new SettingsService(SettingsService.DefaultSettingsPath), new AppSettings())
@@ -109,9 +136,6 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool AdvancedMode { get; set; }
-
-    [ObservableProperty]
-    public partial bool TipsEnabled { get; set; } = true;
 
     [ObservableProperty]
     public partial bool IsOptionsEnabled { get; set; }
@@ -185,8 +209,6 @@ public partial class MainWindowViewModel : ObservableObject
     public bool PatchEnabled => !_options.IsMultiplayer;
 
     public bool ShowXLivelessOption => AdvancedMode && !_options.IsMultiplayer;
-
-    public bool FusionFixMinEnabled => _options.IsMultiplayer && _options.IsGfwl && _options.InstallFusionFix;
 
     public bool XlivelessEnabled => !_options.IsMultiplayer;
 
@@ -389,7 +411,6 @@ public partial class MainWindowViewModel : ObservableObject
         if (value)
         {
             NotifyDerivedUiState();
-            ShowTip(AdvancedTip);
             return;
         }
 
@@ -404,7 +425,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithFullDowngrade(_options, value);
         PushOptionsToUi();
-        ShowTip(FullDowngradeTip);
     }
 
     partial void OnDowngradeRadioChanged(bool value)
@@ -414,7 +434,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithDowngradeRadio(_options, value);
         PushOptionsToUi();
-        ShowTip(RadioTip);
     }
 
     partial void OnMakeGfwlCompatibleChanged(bool value)
@@ -424,7 +443,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithGfwlCompatibility(_options, value);
         PushOptionsToUi();
-        ShowTip(GfwlSingleplayerTip);
     }
 
     partial void OnPatchSelectedChanged(bool value)
@@ -437,27 +455,28 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithOpenPreCe(_options, value);
         PushOptionsToUi();
-        ShowTip(OpenPreCeTip);
     }
 
     partial void OnFusionFixSelectedChanged(bool value)
     {
-        if (_syncing)
+        if (_syncing || !value)
             return;
 
-        _options = DowngradeOptionRules.WithFusionFix(_options, value);
+        _options = DowngradeOptionRules.WithFusionFixMin(
+            DowngradeOptionRules.WithFusionFix(_options, true),
+            false);
         PushOptionsToUi();
-        ShowTip(FusionFixTip);
     }
 
     partial void OnFusionFixMinSelectedChanged(bool value)
     {
-        if (_syncing)
+        if (_syncing || !value)
             return;
 
-        _options = DowngradeOptionRules.WithFusionFixMin(_options, value);
+        _options = DowngradeOptionRules.WithFusionFixMin(
+            DowngradeOptionRules.WithFusionFix(_options, true),
+            true);
         PushOptionsToUi();
-        ShowTip(FusionFixMinTip);
     }
 
     partial void OnZMenuSelectedChanged(bool value)
@@ -467,7 +486,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithZMenu(_options, value);
         PushOptionsToUi();
-        ShowTip(ZMenuTip);
     }
 
     partial void OnXLivelessSelectedChanged(bool value)
@@ -477,7 +495,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithXLiveless(_options, value);
         PushOptionsToUi();
-        ShowTip(XlivelessTip);
     }
 
     partial void OnIsVersion1070Changed(bool value)
@@ -487,7 +504,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithVersion(_options, GameVersion.Patch1070);
         PushOptionsToUi();
-        ShowTip(VersionTip);
     }
 
     partial void OnIsVersion1080Changed(bool value)
@@ -497,7 +513,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithVersion(_options, GameVersion.Patch1080);
         PushOptionsToUi();
-        ShowTip(VersionTip);
     }
 
     partial void OnIsTargetGfwlChanged(bool value)
@@ -507,7 +522,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithMultiplayerTarget(_options, MultiplayerTarget.Gfwl);
         PushOptionsToUi();
-        ShowTip(GfwlMultiplayerTip);
     }
 
     partial void OnIsTargetGtacChanged(bool value)
@@ -517,7 +531,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithMultiplayerTarget(_options, MultiplayerTarget.Gtac);
         PushOptionsToUi();
-        ShowTip(GtacTip);
     }
 
     partial void OnIsTargetBothChanged(bool value)
@@ -527,7 +540,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         _options = DowngradeOptionRules.WithMultiplayerTarget(_options, MultiplayerTarget.Both);
         PushOptionsToUi();
-        ShowTip(BothTip);
     }
 
     private void PushOptionsToUi()
@@ -541,7 +553,7 @@ public partial class MainWindowViewModel : ObservableObject
             PatchSelected = _options.IsMultiplayer
                 ? _options.InstallZolikaPatch
                 : _options.InstallOpenPreCe;
-            FusionFixSelected = _options.InstallFusionFix;
+            FusionFixSelected = _options.InstallFusionFix && !_options.InstallFusionFixMin;
             FusionFixMinSelected = _options.InstallFusionFixMin;
             ZMenuSelected = _options.InstallZMenu;
             XLivelessSelected = _options.InstallXLiveless;
@@ -568,8 +580,8 @@ public partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(FusionFixLabel));
         OnPropertyChanged(nameof(PatchLabel));
         OnPropertyChanged(nameof(PatchEnabled));
+        OnPropertyChanged(nameof(PatchTipDescription));
         OnPropertyChanged(nameof(ShowXLivelessOption));
-        OnPropertyChanged(nameof(FusionFixMinEnabled));
         OnPropertyChanged(nameof(XlivelessEnabled));
     }
 
@@ -707,35 +719,6 @@ public partial class MainWindowViewModel : ObservableObject
         });
 
         return folders.Count > 0 ? folders[0] : null;
-    }
-
-    private void ShowTip(string message)
-    {
-        if (!TipsEnabled || _tipOpen || IsBusy)
-            return;
-
-        Logger.Debug(" Displaying a tip...");
-        _ = ShowTipAsync(message);
-    }
-
-    private async Task ShowTipAsync(string message)
-    {
-        if (_tipOpen)
-            return;
-
-        _tipOpen = true;
-        try
-        {
-            await MessageBoxService.ShowAsync("Tip", message, Icon.Info).ConfigureAwait(true);
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, " Could not display tip dialog.");
-        }
-        finally
-        {
-            _tipOpen = false;
-        }
     }
 
     private string BuildAboutText()

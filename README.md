@@ -68,6 +68,7 @@ XLivelessAddon or FusionFix).
 - Settings are stored as JSON alongside the tool (`GTAIVDowngradeUtilityWPF.settings.json` next to the
   executable). Existing settings from an old installation's `GTAIVDowngradeUtilityWPF.dll.config` are
   imported once automatically; the release asset does not bundle any settings/config file.
+- Option descriptions are shown as description-only hover tooltips, including on disabled options.
 
 ## Build
 ```
