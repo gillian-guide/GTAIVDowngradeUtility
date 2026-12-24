@@ -157,7 +157,7 @@
               HorizontalAlignment="Left"
               MinWidth="140"
               Padding="12,4"
-              Height="24"/>
+              Height="28"/>
 
       <HyperlinkButton Grid.Column="1"
                        Content="Visit my Guide"
