@@ -171,6 +171,8 @@ public sealed class DowngradeServiceTests : IDisposable
         Assert.False(File.Exists(Path.Combine(gameDir, "ZolikaPatch.ini")));
         Assert.False(File.Exists(Path.Combine(plugins, "ZolikaPatch.asi")));
         Assert.False(File.Exists(Path.Combine(plugins, "ZolikaPatch.ini")));
+        Assert.False(File.Exists(Path.Combine(plugins, "SteamAchievements.asi")));
+        Assert.False(File.Exists(Path.Combine(gameDir, "SteamAchievements.asi")));
 
         Assert.Equal("ff-asi", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.asi")));
         Assert.Equal("ff-ini", File.ReadAllText(Path.Combine(plugins, "GTAIV.EFLC.FusionFix.ini")));
@@ -392,6 +394,7 @@ public sealed class DowngradeServiceTests : IDisposable
         Assert.True(File.Exists(Path.Combine(gameDir, "GTAIV.exe.cat")));
         Assert.Equal(1, env.Releases.DownloadCounts[gfwlMinUrl]);
         Assert.False(File.Exists(Path.Combine(plugins, "OpenPreCEPatch.asi")));
+        Assert.False(File.Exists(Path.Combine(plugins, "SteamAchievements.asi")));
         Assert.DoesNotContain(
             Directory.EnumerateFiles(gameDir, "*.asi", SearchOption.TopDirectoryOnly),
             path => File.Exists(path));

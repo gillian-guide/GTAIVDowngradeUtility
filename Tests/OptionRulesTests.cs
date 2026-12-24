@@ -50,11 +50,9 @@ public sealed class OptionRulesTests
     {
         DowngradeOptions options = DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer) with
         {
-            IsSteamInstall = true,
             InstallZolikaPatch = false,
             InstallOpenPreCe = true,
-            InstallXLiveless = true,
-            InstallSteamAchievements = true
+            InstallXLiveless = true
         };
 
         DowngradeOptions normalized = DowngradeOptionRules.Normalize(options);
@@ -62,7 +60,6 @@ public sealed class OptionRulesTests
         Assert.True(normalized.InstallZolikaPatch);
         Assert.False(normalized.InstallOpenPreCe);
         Assert.False(normalized.InstallXLiveless);
-        Assert.False(normalized.InstallSteamAchievements);
     }
 
     [Fact]
@@ -72,20 +69,16 @@ public sealed class OptionRulesTests
         [
             DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer) with
             {
-                IsSteamInstall = true,
                 FullDowngrade = true,
                 DowngradeRadio = true,
                 InstallOpenPreCe = false,
-                InstallXLiveless = false,
-                InstallSteamAchievements = true
+                InstallXLiveless = false
             },
             DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer) with
             {
-                IsSteamInstall = true,
                 MultiplayerTarget = MultiplayerTarget.Both,
                 InstallOpenPreCe = true,
-                InstallXLiveless = true,
-                InstallSteamAchievements = true
+                InstallXLiveless = true
             }
         ];
 
@@ -202,26 +195,19 @@ public sealed class OptionRulesTests
     }
 
     [Fact]
-    public void Singleplayer_GfwlKeepsXlivelessAddonAndStillDisablesSteamAchievements()
+    public void Singleplayer_GfwlKeepsXlivelessAddon()
     {
-        DowngradeOptions options = DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer) with
-        {
-            IsSteamInstall = true
-        };
-        options = DowngradeOptionRules.WithSteamAchievements(options, true);
-        Assert.True(options.InstallSteamAchievements);
+        DowngradeOptions options = DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer);
 
         DowngradeOptions gfwl = DowngradeOptionRules.WithGfwlCompatibility(options, true);
         Assert.True(gfwl.IsGfwl);
         Assert.True(gfwl.InstallXLiveless);
-        Assert.False(gfwl.InstallSteamAchievements);
         Assert.True(gfwl.InstallOpenPreCe);
         Assert.True(gfwl.InstallFusionFix);
 
         DowngradeOptions back = DowngradeOptionRules.WithGfwlCompatibility(gfwl, false);
         Assert.False(back.IsGfwl);
         Assert.True(back.InstallXLiveless);
-        Assert.True(back.InstallSteamAchievements);
     }
 
     [Fact]
@@ -244,32 +230,15 @@ public sealed class OptionRulesTests
     }
 
     [Fact]
-    public void SteamAchievements_RequireSteamInstallAndNoGfwl()
+    public void MultiplayerTargets_AdjustFusionFixVariantAndShaderFixes()
     {
-        DowngradeOptions nonSteam = DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer);
-        Assert.False(DowngradeOptionRules.WithSteamAchievements(nonSteam, true).InstallSteamAchievements);
+        DowngradeOptions gfwlDefault = DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer);
 
-        DowngradeOptions steam = nonSteam with { IsSteamInstall = true };
-        Assert.True(DowngradeOptionRules.WithSteamAchievements(steam, true).InstallSteamAchievements);
-
-        DowngradeOptions steamGraphicalGfwl = DowngradeOptionRules.WithGfwlCompatibility(steam, true);
-        Assert.False(steamGraphicalGfwl.InstallSteamAchievements);
-    }
-
-    [Fact]
-    public void MultiplayerTargets_AdjustFusionFixVariantAchievementsAndShaderFixes()
-    {
-        DowngradeOptions steamGfwl = DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer) with
-        {
-            IsSteamInstall = true
-        };
-
-        DowngradeOptions gtac = DowngradeOptionRules.WithMultiplayerTarget(steamGfwl, MultiplayerTarget.Gtac);
+        DowngradeOptions gtac = DowngradeOptionRules.WithMultiplayerTarget(gfwlDefault, MultiplayerTarget.Gtac);
         Assert.Equal(MultiplayerTarget.Gtac, gtac.MultiplayerTarget);
         Assert.True(gtac.IsGtac);
         Assert.False(gtac.IsGfwl);
         Assert.False(gtac.InstallFusionFixMin);
-        Assert.True(gtac.InstallSteamAchievements);
         Assert.True(gtac.InstallShaderFixes);
         Assert.False(gtac.InstallOfficialFusionFix);
         Assert.False(gtac.InstallGfwlFusionFix);
@@ -283,7 +252,6 @@ public sealed class OptionRulesTests
         Assert.True(both.InstallGfwlFusionFix);
         Assert.True(both.InstallFusionFixMinVariant);
         Assert.True(both.InstallShaderFixes);
-        Assert.False(both.InstallSteamAchievements);
         Assert.Equal("FusionFix & SF", both.FusionFixLabel);
 
         DowngradeOptions gfwl = DowngradeOptionRules.WithMultiplayerTarget(both, MultiplayerTarget.Gfwl);
@@ -291,19 +259,8 @@ public sealed class OptionRulesTests
         Assert.False(gfwl.IsGtac);
         Assert.True(gfwl.InstallGfwlFusionFix);
         Assert.False(gfwl.InstallShaderFixes);
-        Assert.False(gfwl.InstallSteamAchievements);
         Assert.True(gfwl.InstallFusionFixMin);
         Assert.Equal("FusionFix", gfwl.FusionFixLabel);
-    }
-
-    [Fact]
-    public void MultiplayerGtac_NonSteamDoesNotEnableSteamAchievements()
-    {
-        DowngradeOptions gtac = DowngradeOptionRules.WithMultiplayerTarget(
-            DowngradeOptionRules.DefaultsFor(DowngradeMode.Multiplayer), MultiplayerTarget.Gtac);
-
-        Assert.False(gtac.InstallSteamAchievements);
-        Assert.False(gtac.InstallSteamAchievementsEffective);
     }
 
     [Fact]
@@ -321,16 +278,11 @@ public sealed class OptionRulesTests
     [Fact]
     public void LeaveAdvanced_RestoresModeDefaultsAndResetsHiddenToggles()
     {
-        DowngradeOptions steamSp = DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer) with
-        {
-            IsSteamInstall = true
-        };
-        DowngradeOptions advanced = steamSp with
+        DowngradeOptions advanced = DowngradeOptionRules.DefaultsFor(DowngradeMode.Singleplayer) with
         {
             FullDowngrade = true,
             DowngradeRadio = true,
             Version = GameVersion.Patch1070,
-            InstallSteamAchievements = true,
             InstallOpenPreCe = false,
             InstallXLiveless = false
         };
@@ -341,7 +293,6 @@ public sealed class OptionRulesTests
         Assert.False(reset.FullDowngrade);
         Assert.False(reset.DowngradeRadio);
         Assert.Equal(GameVersion.Patch1080, reset.Version);
-        Assert.False(reset.InstallSteamAchievements);
         Assert.True(reset.InstallOpenPreCe);
         Assert.True(reset.InstallXLiveless);
         Assert.False(reset.InstallZolikaPatch);

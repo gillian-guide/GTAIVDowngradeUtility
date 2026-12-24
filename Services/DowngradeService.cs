@@ -191,17 +191,6 @@ internal sealed class DowngradeService
                 .ConfigureAwait(false);
         }
 
-        if (options.InstallSteamAchievementsEffective)
-        {
-            Report("Installing Steam Achievements mod...");
-            Logger.Info(" Copying Steam Achievements mod...");
-            string pluginsDirectory = Path.Combine(fullGameDirectory, "plugins");
-            Directory.CreateDirectory(pluginsDirectory);
-            FileSystemService.CopyFileAtomic(
-                Path.Combine(_filesRoot, "ZolikaPatch", "SteamAchievements.asi"),
-                Path.Combine(pluginsDirectory, "SteamAchievements.asi"));
-        }
-
         if (options.InstallZolikaPatch)
         {
             Report("Installing ZolikaPatch...");
@@ -301,7 +290,7 @@ internal sealed class DowngradeService
                     $"gtac={options.IsGtac}, openPreCe={options.InstallOpenPreCe}, " +
                     $"zolika={options.InstallZolikaPatch}, fusionfix={options.InstallFusionFix}, " +
                     $"fusionfixMin={options.InstallFusionFixMinVariant}, zmenu={options.InstallZMenu}, " +
-                    $"xliveless={options.InstallXLiveless}, steamAchievements={options.InstallSteamAchievementsEffective}, " +
+                    $"xliveless={options.InstallXLiveless}, " +
                     $"ual={options.InstallUltimateAsiLoader}, shaderFixes={options.InstallShaderFixes}.");
     }
 
@@ -328,9 +317,6 @@ internal sealed class DowngradeService
             RequireFile(Path.Combine("ZolikaPatch", "ZolikaPatch.asi"));
             RequireFile(Path.Combine("ZolikaPatch", "ZolikaPatch.ini"));
         }
-
-        if (options.InstallSteamAchievementsEffective)
-            RequireFile(Path.Combine("ZolikaPatch", "SteamAchievements.asi"));
 
         if (options.InstallOpenPreCe)
         {

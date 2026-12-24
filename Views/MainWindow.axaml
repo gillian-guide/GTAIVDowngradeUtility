@@ -111,11 +111,6 @@
 
       <StackPanel Grid.Column="1" Margin="30,0,0,0">
         <TextBlock FontSize="12" FontWeight="Bold" Text="Mods:"/>
-        <CheckBox Content="Steam Achievements"
-                  IsVisible="{Binding AdvancedMode}"
-                  IsChecked="{Binding SteamAchievementsSelected}"
-                  IsEnabled="{Binding SteamAchievementsEnabled}"
-                  Margin="0,5,0,0"/>
         <CheckBox Content="XLivelessAddon"
                   IsVisible="{Binding ShowXLivelessOption}"
                   IsChecked="{Binding XLivelessSelected}"

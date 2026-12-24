@@ -20,7 +20,6 @@ internal sealed class PackageService
         "Shared/PlayGTAIV.exe",
         "ZolikaPatch/ZolikaPatch.asi",
         "ZolikaPatch/ZolikaPatch.ini",
-        "ZolikaPatch/SteamAchievements.asi",
         "XLivelessAddon/XLivelessAddon.asi",
         "GFWL/Shared/GFWLProtectionDisabler2019.asi",
         "GFWL/1080/GTAIV.exe.cat",

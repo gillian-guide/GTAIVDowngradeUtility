@@ -16,8 +16,7 @@ public static class DowngradeOptionRules
             InstallFusionFix = true,
             InstallFusionFixMin = true,
             InstallZMenu = true,
-            InstallXLiveless = false,
-            InstallSteamAchievements = false
+            InstallXLiveless = false
         }
         : new DowngradeOptions();
 
@@ -60,13 +59,6 @@ public static class DowngradeOptionRules
                 options = options with { InstallXLiveless = false };
         }
 
-        // Steam achievements only exist for Steam installations and conflict with GFWL.
-        if (!options.IsSteamInstall || options.IsGfwl)
-        {
-            if (options.InstallSteamAchievements)
-                options = options with { InstallSteamAchievements = false };
-        }
-
         // Compatibility mode: FusionFix requires at least a patch (OpenPreCE/XLiveless) when GFWL is off.
         if (!options.IsMultiplayer && options.InstallFusionFix && !options.InstallOpenPreCe &&
             !options.IsGfwl && !options.InstallXLiveless)
@@ -83,8 +75,7 @@ public static class DowngradeOptionRules
         {
             Version = options.Version,
             FullDowngrade = options.FullDowngrade,
-            DowngradeRadio = options.DowngradeRadio,
-            IsSteamInstall = options.IsSteamInstall
+            DowngradeRadio = options.DowngradeRadio
         };
 
         return Normalize(result);
@@ -98,7 +89,6 @@ public static class DowngradeOptionRules
             InstallOpenPreCe = !options.IsMultiplayer,
             InstallZolikaPatch = options.IsMultiplayer,
             InstallXLiveless = !options.IsMultiplayer,
-            InstallSteamAchievements = false,
             Version = GameVersion.Patch1080
         });
 
@@ -119,13 +109,11 @@ public static class DowngradeOptionRules
         return value
             ? Normalize(options with
             {
-                MakeGfwlCompatible = true,
-                InstallSteamAchievements = false
+                MakeGfwlCompatible = true
             })
             : Normalize(options with
             {
-                MakeGfwlCompatible = false,
-                InstallSteamAchievements = options.IsSteamInstall
+                MakeGfwlCompatible = false
             });
     }
 
@@ -165,9 +153,6 @@ public static class DowngradeOptionRules
     public static DowngradeOptions WithZMenu(DowngradeOptions options, bool value) =>
         Normalize(options with { InstallZMenu = value });
 
-    public static DowngradeOptions WithSteamAchievements(DowngradeOptions options, bool value) =>
-        Normalize(options with { InstallSteamAchievements = value });
-
     public static DowngradeOptions WithMultiplayerTarget(DowngradeOptions options, MultiplayerTarget target)
     {
         if (!options.IsMultiplayer)
@@ -178,18 +163,15 @@ public static class DowngradeOptionRules
         {
             MultiplayerTarget.Gfwl => result with
             {
-                InstallFusionFixMin = result.InstallFusionFix,
-                InstallSteamAchievements = false
+                InstallFusionFixMin = result.InstallFusionFix
             },
             MultiplayerTarget.Gtac => result with
             {
-                InstallFusionFixMin = false,
-                InstallSteamAchievements = result.IsSteamInstall
+                InstallFusionFixMin = false
             },
             _ => result with
             {
-                InstallFusionFixMin = result.InstallFusionFix,
-                InstallSteamAchievements = false
+                InstallFusionFixMin = result.InstallFusionFix
             }
         };
 

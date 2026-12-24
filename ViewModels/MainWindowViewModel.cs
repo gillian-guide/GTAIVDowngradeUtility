@@ -73,10 +73,6 @@ public partial class MainWindowViewModel : ObservableObject
         "Note that this will sacrifice stability in both GFWL and GTAC and slightly make graphics in GTAC worse. " +
         "Make two separate installs for maximized stability.";
 
-    private const string SteamAchievementsTip =
-        "This option installs Zolika's Steam Achievements mod to be able to get Steam achievements on downgraded copies.\n\n" +
-        "Will not work with GFWL. Option is disabled if you don't have your game installed in `steamapps`.";
-
     private const string XlivelessTip =
         "This option installs XLivelessAddon, which adds extra fixes and launcher/DRM bypasses.\n\n" +
         "It is shipped as the companion to OpenPreCEPatch and can also be installed on its own in singleplayer without a full downgrade or OpenPreCEPatch. " +
@@ -156,9 +152,6 @@ public partial class MainWindowViewModel : ObservableObject
     public partial bool XLivelessSelected { get; set; }
 
     [ObservableProperty]
-    public partial bool SteamAchievementsSelected { get; set; }
-
-    [ObservableProperty]
     public partial bool IsVersion1070 { get; set; }
 
     [ObservableProperty]
@@ -195,8 +188,6 @@ public partial class MainWindowViewModel : ObservableObject
     public bool FusionFixMinEnabled => _options.IsMultiplayer && _options.IsGfwl && _options.InstallFusionFix;
 
     public bool XlivelessEnabled => !_options.IsMultiplayer;
-
-    public bool SteamAchievementsEnabled => _options.IsSteamInstall && !_options.IsGfwl;
 
     public async Task InitializeAsync(string? startupGameDirectory = null)
     {
@@ -488,16 +479,6 @@ public partial class MainWindowViewModel : ObservableObject
         ShowTip(XlivelessTip);
     }
 
-    partial void OnSteamAchievementsSelectedChanged(bool value)
-    {
-        if (_syncing)
-            return;
-
-        _options = DowngradeOptionRules.WithSteamAchievements(_options, value);
-        PushOptionsToUi();
-        ShowTip(SteamAchievementsTip);
-    }
-
     partial void OnIsVersion1070Changed(bool value)
     {
         if (_syncing || !value)
@@ -563,7 +544,6 @@ public partial class MainWindowViewModel : ObservableObject
             FusionFixMinSelected = _options.InstallFusionFixMin;
             ZMenuSelected = _options.InstallZMenu;
             XLivelessSelected = _options.InstallXLiveless;
-            SteamAchievementsSelected = _options.InstallSteamAchievements;
             IsVersion1070 = _options.Version == GameVersion.Patch1070;
             IsVersion1080 = _options.Version == GameVersion.Patch1080;
             IsTargetGfwl = _options.IsMultiplayer && _options.MultiplayerTarget == MultiplayerTarget.Gfwl;
@@ -590,7 +570,6 @@ public partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowXLivelessOption));
         OnPropertyChanged(nameof(FusionFixMinEnabled));
         OnPropertyChanged(nameof(XlivelessEnabled));
-        OnPropertyChanged(nameof(SteamAchievementsEnabled));
     }
 
     private void UpdateUiFlags()
@@ -670,8 +649,7 @@ public partial class MainWindowViewModel : ObservableObject
             Logger.Debug(" Folder contains an exe of Steam/Rockstar version.");
         }
 
-        bool isSteamDirectory = info.IsSteamDirectory;
-        _options = DowngradeOptionRules.DefaultsFor(_options.Mode) with { IsSteamInstall = isSteamDirectory };
+        _options = DowngradeOptionRules.DefaultsFor(_options.Mode);
         await SaveDirectorySettingAsync(info.Directory).ConfigureAwait(true);
 
         GameDirectoryPath = info.Directory;

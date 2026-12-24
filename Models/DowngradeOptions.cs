@@ -30,10 +30,6 @@ public sealed record DowngradeOptions
 
     public bool InstallXLiveless { get; init; } = true;
 
-    public bool InstallSteamAchievements { get; init; }
-
-    public bool IsSteamInstall { get; init; }
-
     public bool IsMultiplayer => Mode == DowngradeMode.Multiplayer;
 
     public bool IsGtac => IsMultiplayer && MultiplayerTarget is MultiplayerTarget.Gtac or MultiplayerTarget.Both;
@@ -53,10 +49,7 @@ public sealed record DowngradeOptions
     public bool InstallShaderFixes => IsGtac && InstallFusionFix;
 
     public bool InstallUltimateAsiLoader =>
-        InstallOpenPreCe || InstallZolikaPatch || InstallFusionFix || InstallSteamAchievements || InstallXLiveless ||
-        InstallZMenu;
-
-    public bool InstallSteamAchievementsEffective => InstallSteamAchievements && IsSteamInstall && !IsGfwl;
+        InstallOpenPreCe || InstallZolikaPatch || InstallFusionFix || InstallXLiveless || InstallZMenu;
 
     public string FusionFixLabel => Mode switch
     {

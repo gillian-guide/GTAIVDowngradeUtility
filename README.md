@@ -19,7 +19,8 @@ base mods. Built with .NET 10 and Avalonia 12 using MVVM.
   no full downgrade is required. It is singleplayer-only and also works alongside GFWL compatibility.
 - Separated options for singleplayer and multiplayer-oriented downgrading.
 - Installing the base essential mods (FusionFix / FusionFix-GFWL / FusionFix-GFWLMin / Shader Fixes,
-  ZMenu, XLivelessAddon, Steam Achievements where supported).
+  ZMenu, XLivelessAddon). Steam achievements are mirrored by OpenPreCEPatch/XLivelessAddon, so the
+  old separate Steam Achievements mod is no longer installed.
 - Automatically backing up the files that could be potentially replaced.
 - Cleaning up the game folder from potentially incompatible files before downgrading (they can be found in the backup).
 - Taking the selected toggles into account to automatically adjust logic (the tool *shouldn't* let you make
@@ -30,7 +31,7 @@ base mods. Built with .NET 10 and Avalonia 12 using MVVM.
   window is launched, and a failing patch aborts the downgrade instead of silently continuing.
 - All downloads are resolved from GitHub releases **by asset name** (never array index) and downloaded to the
   local `Files` cache before any game file is modified.
-- All `.asi` mod plugins (OpenPreCEPatch, XLivelessAddon, ZolikaPatch, Steam Achievements, GFWL protection
+- All `.asi` mod plugins (OpenPreCEPatch, XLivelessAddon, ZolikaPatch, GFWL protection
   disabler, ZMenu) are installed into `plugins\`, with their paired INIs next to them. Non-ASI mod assets
   and the ASI loader DLL stay in the game root as required.
 - File operations are safe and clean: downloads, INI edits and settings writes publish through temporary
